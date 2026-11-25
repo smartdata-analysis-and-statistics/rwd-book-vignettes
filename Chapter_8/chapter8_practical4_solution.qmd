@@ -1,0 +1,205 @@
+---
+title: "Practical 4: Propensity-score weighting"
+subtitle: "Common, separate, and subgroup-balancing weights: solution"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+    code-copy: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+This solution follows the three approaches in the book's **Propensity Score Weighting** section. Each targets the DMF-treated population (ATT), then estimates the DMF-versus-TERI odds ratio for Low- and High-efficacy groups. The outcome `y = 1` means at least one relapse occurred during the first year after treatment administration; `y = 0` means no relapse during that year. Gender and prior relapse count are the treatment-outcome confounders used in the propensity score.
+
+# 0. Load packages and data
+
+```{r}
+library(WeightIt)
+library(survey)
+library(interactions)
+
+data_file <- if (file.exists("data/chapter8_effect_modification_data.rds")) {
+  "data/chapter8_effect_modification_data.rds"
+} else {
+  "Chapter_8/data/chapter8_effect_modification_data.rds"
+}
+dat <- readRDS(data_file)
+dat$treatment <- relevel(dat$treatment, ref = "TERI")
+
+or_from_slopes <- function(slope_object) {
+  out <- slope_object$slopes
+  out$prevDMTefficacy <- out$`Value of prevDMTefficacy`
+  out$OR <- exp(out$`Est.`)
+  out$OR_low <- exp(out$`2.5%`)
+  out$OR_high <- exp(out$`97.5%`)
+  out[c("prevDMTefficacy", "OR", "OR_low", "OR_high", "p")]
+}
+
+or_from_fit <- function(model, group) {
+  b <- stats::coef(model)["treatmentDMF"]
+  ci <- stats::confint(model)["treatmentDMF", ]
+  data.frame(
+    prevDMTefficacy = group,
+    OR = exp(unname(b)),
+    OR_low = exp(ci[1]),
+    OR_high = exp(ci[2]),
+    row.names = NULL
+  )
+}
+```
+
+# 1. Common model
+
+Estimate one ATT propensity score model in the full cohort using gender and prior relapse count to model treatment assignment. The outcome model then includes the treatment-by-efficacy interaction so the DMF-versus-TERI OR can differ between efficacy groups.
+
+`svydesign(~1, ...)` is needed here because `svyglm()` takes a survey-design object as its input. `~1` says there are no additional cluster or stratum variables; the supplied ATT weights are still used. The outcome formula can—and here does—use the original factor variables rather than manually created 0/1 indicators.
+
+```{r}
+# Step 1: Estimate propensity scores from gender and prior relapse count.
+# ATT weights target the patients who received DMF.
+w_common <- weightit(
+  treatment ~ gender + prerelapseNum,
+  data = dat,
+  method = "ps",
+  estimand = "ATT",
+  focal = "DMF"
+)
+
+# Step 2: Put the ATT weights into a survey design for weighted regression.
+# ~1 means there are no additional cluster or stratum variables.
+design_common <- svydesign(~1, weights = w_common$weights, data = dat)
+
+# Step 3: Fit a weighted outcome model with efficacy-specific treatment effects.
+fit_common <- svyglm(
+  y ~ treatment * prevDMTefficacy,
+  design = design_common,
+  family = quasibinomial("logit")
+)
+
+# Step 4: Estimate the DMF-versus-TERI OR separately for low and High-efficacy.
+common_slopes <- interactions::sim_slopes(
+  fit_common,
+  pred = "treatment",
+  modx = "prevDMTefficacy",
+  confint = TRUE,
+  johnson_neyman = FALSE,
+  data = dat
+)
+# Convert the treatment log-odds slopes and confidence limits to ORs.
+common_or <- or_from_slopes(common_slopes)
+common_or
+```
+
+::: {.callout-tip title="Interpretation of the common-model results"}
+The common weighted model estimates DMF-versus-TERI ORs of **0.46** (95% CI **0.37 to 0.56**) in Low efficacy and **0.84** (**0.67 to 1.04**) in High efficacy. Their ratio is the exponentiated treatment-by-efficacy coefficient; this is odds-scale effect heterogeneity. The subgroup ORs and their intervals do not establish differences in absolute relapse risk.
+:::
+
+# 2. Separate models
+
+Estimate the treatment score separately within each efficacy group. Trim the weights as in the book's example, then fit the weighted outcome model within each group.
+
+```{r}
+# Step 1: Estimate an ATT propensity score separately in the High-efficacy group.
+w_high <- weightit(
+  treatment ~ gender + prerelapseNum,
+  data = subset(dat, prevDMTefficacy == "High"),
+  method = "ps",
+  estimand = "ATT",
+  focal = "DMF"
+)
+# Step 2: Apply the trimming rule used in the book's example.
+weight_high <- WeightIt::trim(w_high$weights, at = 1, lower = TRUE)
+
+# Repeat the subgroup-specific score estimation and trimming for Low-efficacy.
+w_low <- weightit(
+  treatment ~ gender + prerelapseNum,
+  data = subset(dat, prevDMTefficacy == "Low"),
+  method = "ps",
+  estimand = "ATT",
+  focal = "DMF"
+)
+weight_low <- WeightIt::trim(w_low$weights, at = 1, lower = TRUE)
+
+# Step 3: Create one survey design per efficacy group, carrying its ATT weights.
+design_high <- svydesign(
+  ~1, weights = weight_high,
+  data = subset(dat, prevDMTefficacy == "High")
+)
+fit_high <- svyglm(y ~ treatment, design = design_high,
+                   family = binomial("logit"))
+
+# Fit the same weighted outcome model in the Low-efficacy group.
+design_low <- svydesign(
+  ~1, weights = weight_low,
+  data = subset(dat, prevDMTefficacy == "Low")
+)
+fit_low <- svyglm(y ~ treatment, design = design_low,
+                  family = binomial("logit"))
+
+# Step 4: Extract and display the DMF-versus-TERI OR and CI for each group.
+separate_or <- rbind(
+  or_from_fit(fit_low, "Low"),
+  or_from_fit(fit_high, "High")
+)
+separate_or
+```
+
+::: {.callout-tip title="Interpretation of the separate-model results"}
+The separate models estimate ORs of **0.46** (95% CI **0.37 to 0.57**) in Low efficacy and **0.83** (**0.67 to 1.04**) in High efficacy. The models estimate each efficacy-group effect independently; this pair of fits does not itself provide a formal test that the two ORs differ.
+:::
+
+# 3. Weights from the subgroup-balancing propensity scores
+
+Estimate an initial pooled ATT propensity score, then use `sbps()` to adjust the weights for subgroup balance. Apply the same weighted outcome model to obtain the efficacy-specific treatment ORs.
+
+```{r}
+# Step 1: Estimate one pooled ATT propensity score as the starting model.
+w_start <- weightit(
+  treatment ~ gender + prerelapseNum + prevDMTefficacy,
+  data = dat,
+  method = "ps",
+  estimand = "ATT",
+  focal = "DMF"
+)
+# Step 2: Adapt the pooled weights to balance within previous-efficacy groups.
+w_sb <- sbps(w_start, moderator = "prevDMTefficacy", data = dat)
+
+# Step 3: Carry the subgroup-balancing ATT weights into the survey design.
+design_sb <- svydesign(~1, weights = w_sb$weights, data = dat)
+# Step 4: Estimate efficacy-specific treatment effects in the weighted outcome model.
+fit_sb <- svyglm(
+  y ~ treatment * prevDMTefficacy,
+  design = design_sb,
+  family = quasibinomial("logit")
+)
+
+# Step 5: Calculate the DMF-versus-TERI OR in each previous-efficacy group.
+sb_slopes <- interactions::sim_slopes(
+  fit_sb,
+  pred = "treatment",
+  modx = "prevDMTefficacy",
+  confint = TRUE,
+  johnson_neyman = FALSE,
+  data = dat
+)
+sb_or <- or_from_slopes(sb_slopes)
+sb_or
+```
+
+::: {.callout-tip title="Interpretation of the subgroup-balancing results"}
+The subgroup-balancing estimates are **0.46** (95% CI **0.37 to 0.57**) in Low efficacy and **0.83** (**0.67 to 1.04**) in High efficacy. `sbps()` changes the weights to target balance within previous-efficacy groups; the ORs remain relative effects on the odds scale, not absolute risk differences.
+:::
+
+::: {.callout-tip title="Discussion questions and answers"}
+1. **What treatment-assignment model does the common approach use?** It estimates one pooled propensity score from gender and prior relapse count, with no efficacy term or efficacy interaction. Thus, it does not allow those treatment-assignment relationships to vary by efficacy group. The separate and subgroup-balancing approaches address efficacy groups differently in their score fitting or weight construction.
+2. **What do the other approaches change?** The separate approach estimates a propensity score within each efficacy group. The subgroup-balancing approach starts with one pooled score and adjusts its weights to improve balance within previous-efficacy groups.
+3. **Are the estimated ORs similar?** Compare the displayed estimates and confidence intervals from all three approaches. Differences can arise from the weight construction and target population.
+4. **Do the two subgroup estimates alone establish effect modification?** No. The separate models do not directly test whether their ORs differ. The common and subgroup-balancing models include a treatment-by-efficacy term; use that contrast and its interval to quantify heterogeneity on the odds-ratio scale.
+5. **What does ATT target, and what assumptions remain?** Each pooled ATT analysis targets the DMF-treated population in the cohort; the separate analyses target the DMF-treated patients within each efficacy group. Weighting alone cannot establish no unmeasured confounding, correct model specification, positivity, or that the simulated causal structure applies to another population. The reported ORs are relative measures and do not directly give absolute risk differences.
+:::

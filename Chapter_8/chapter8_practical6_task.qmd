@@ -1,0 +1,82 @@
+---
+title: "Practical 6: Propensity-score stratification"
+subtitle: "Marginal mean weighting through stratification (MMWS)"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+    code-copy: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+This practical follows the book's propensity-score stratification example. Estimate a propensity score for treatment, divide the cohort into three subclasses, and use the ATT subclass weights in a weighted logistic outcome model. The outcome is any relapse during the first year after treatment administration (`y = 1`); `y = 0` means no relapse during that year.
+
+# 0. Load packages and data
+
+```{r}
+#| eval: false
+library(MatchIt)
+library(interactions)
+
+data_file <- if (file.exists("data/chapter8_effect_modification_data.rds")) {
+  "data/chapter8_effect_modification_data.rds"
+} else {
+  "Chapter_8/data/chapter8_effect_modification_data.rds"
+}
+dat <- readRDS(data_file)
+dat$treatment <- relevel(dat$treatment, ref = "TERI")
+```
+
+# 1. Estimate the propensity score and form three subclasses
+
+```{r}
+#| eval: false
+ps_formula <- treatment ~ gender + prerelapseNum + prevDMTefficacy
+
+match_obj <- MatchIt::matchit(
+  ps_formula,
+  data = dat,
+  method = "subclass",
+  subclass = 3,
+  estimand = "ATT",
+  min.n = 10
+)
+
+data_subclass <- MatchIt::match.data(match_obj)
+```
+
+# 2. Fit the subclass-weighted outcome model
+
+```{r}
+#| eval: false
+subclass_fit <- stats::glm(
+  y ~ treatment * prevDMTefficacy,
+  family = stats::binomial("logit"),
+  data = data_subclass,
+  weights = weights
+)
+
+# Treatment log odds ratios by previous-efficacy group, with HC3 robust intervals
+interactions::sim_slopes(
+  subclass_fit,
+  pred = "treatment",
+  modx = "prevDMTefficacy",
+  confint = TRUE,
+  robust = "HC3",
+  johnson_neyman = FALSE,
+  data = data_subclass
+)
+```
+
+## Questions for discussion
+
+1. What does the ATT target mean for this propensity-score subclassification analysis?
+2. How do the three propensity-score subclasses contribute to the weighted comparison?
+3. What is the DMF-versus-TERI odds ratio in each previous-efficacy group?
+4. Do different subgroup estimates alone establish effect modification? What does the treatment-by-efficacy interaction test add?

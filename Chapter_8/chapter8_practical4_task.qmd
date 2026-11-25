@@ -1,0 +1,160 @@
+---
+title: "Practical 4: Propensity-score weighting"
+subtitle: "Common, separate, and subgroup-balancing weights"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+    code-copy: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+This practical follows the three approaches in the book's **Propensity Score Weighting** section. Each approach forms ATT weights targeting DMF-treated patients and estimates the DMF-versus-TERI association with a weighted logistic model. The effect modifier is previous-efficacy group.
+
+**Outcome:** `y = 1` means at least one relapse occurred during the first year after treatment administration; `y = 0` means no relapse occurred during that year.
+
+# 0. Load packages and data
+
+```{r}
+#| eval: false
+library(WeightIt)
+library(survey)
+library(interactions)
+
+data_file <- if (file.exists("data/chapter8_effect_modification_data.rds")) {
+  "data/chapter8_effect_modification_data.rds"
+} else {
+  "Chapter_8/data/chapter8_effect_modification_data.rds"
+}
+dat <- readRDS(data_file)
+dat$treatment <- relevel(dat$treatment, ref = "TERI")
+```
+
+# 1. Common model
+
+Estimate ATT weights in the full cohort using gender and prior relapse count to model treatment assignment. Then estimate the treatment association within each efficacy group using an outcome model with a treatment-by-efficacy interaction.
+
+```{r}
+#| eval: false
+# Step 1: Estimate propensity scores from gender and prior relapse count.
+# ATT weights target the patients who received DMF.
+w_common <- weightit(
+  treatment ~ gender + prerelapseNum,
+  data = dat,
+  method = "ps",
+  estimand = "ATT",
+  focal = "DMF"
+)
+
+# Step 2: Store the ATT weights in a survey design for weighted regression.
+# ~1 means there are no additional cluster or stratum variables.
+design_common <- svydesign(~1, weights = w_common$weights, data = dat)
+
+# Step 3: Fit a weighted outcome model with efficacy-specific treatment effects.
+fit_common <- svyglm(
+  y ~ treatment * prevDMTefficacy,
+  design = design_common,
+  family = quasibinomial("logit")
+)
+
+# Step 4: Estimate the DMF-versus-TERI OR for each efficacy group.
+interactions::sim_slopes(
+  fit_common,
+  pred = "treatment",
+  modx = "prevDMTefficacy",
+  confint = TRUE,
+  johnson_neyman = FALSE,
+  data = dat
+)
+```
+
+# 2. Separate models
+
+Estimate the propensity score separately within each efficacy group, trim the weights as in the book's example, and fit a treatment-only weighted logistic model within each group.
+
+```{r}
+#| eval: false
+# Step 1: Estimate an ATT propensity score separately in the High-efficacy group.
+w_high <- weightit(
+  treatment ~ gender + prerelapseNum,
+  data = subset(dat, prevDMTefficacy == "High"),
+  method = "ps", estimand = "ATT", focal = "DMF"
+)
+# Step 2: Apply the trimming rule used in the book's example.
+weight_high <- WeightIt::trim(w_high$weights, at = 1, lower = TRUE)
+
+# Repeat the score estimation and trimming for the Low-efficacy group.
+w_low <- weightit(
+  treatment ~ gender + prerelapseNum,
+  data = subset(dat, prevDMTefficacy == "Low"),
+  method = "ps", estimand = "ATT", focal = "DMF"
+)
+weight_low <- WeightIt::trim(w_low$weights, at = 1, lower = TRUE)
+
+# Step 3: Build the High-efficacy survey design and fit its weighted model.
+design_high <- svydesign(
+  ~1, weights = weight_high,
+  data = subset(dat, prevDMTefficacy == "High")
+)
+fit_high <- svyglm(y ~ treatment, design = design_high,
+                   family = binomial("logit"))
+
+# Step 4: Repeat the survey design and outcome model for the Low-efficacy group.
+design_low <- svydesign(
+  ~1, weights = weight_low,
+  data = subset(dat, prevDMTefficacy == "Low")
+)
+fit_low <- svyglm(y ~ treatment, design = design_low,
+                  family = binomial("logit"))
+```
+
+# 3. Weights from the subgroup-balancing propensity scores
+
+Start with a common ATT score model, then use `sbps()` to adjust weights for balance within the previous-efficacy groups. Fit the same weighted outcome model used for the common model.
+
+```{r}
+#| eval: false
+# Step 1: Estimate one pooled ATT propensity score as the starting model.
+w_start <- weightit(
+  treatment ~ gender + prerelapseNum + prevDMTefficacy,
+  data = dat,
+  method = "ps",
+  estimand = "ATT",
+  focal = "DMF"
+)
+# Step 2: Adapt the pooled weights to balance within previous-efficacy groups.
+w_sb <- sbps(w_start, moderator = "prevDMTefficacy", data = dat)
+
+# Step 3: Carry the subgroup-balancing ATT weights into the survey design.
+design_sb <- svydesign(~1, weights = w_sb$weights, data = dat)
+# Step 4: Estimate efficacy-specific treatment effects in the weighted outcome model.
+fit_sb <- svyglm(
+  y ~ treatment * prevDMTefficacy,
+  design = design_sb,
+  family = quasibinomial("logit")
+)
+
+# Step 5: Calculate the treatment OR in each previous-efficacy group.
+interactions::sim_slopes(
+  fit_sb,
+  pred = "treatment",
+  modx = "prevDMTefficacy",
+  confint = TRUE,
+  johnson_neyman = FALSE,
+  data = dat
+)
+```
+
+## Questions for discussion
+
+1. How does the common propensity-score model allow treatment assignment to vary across previous-efficacy groups?
+2. What changes when a separate score model is estimated within each group?
+3. What does the subgroup-balancing propensity-score procedure change about the weights?
+4. Compare the estimated efficacy-specific DMF-versus-TERI odds ratios across the three approaches. Are differences between estimates formal evidence of effect modification?
+5. What population does the ATT target describe in each approach?

@@ -1,0 +1,153 @@
+---
+title: "Practical 5: Covariate adjustment for the propensity score"
+subtitle: "Continuous and quantile propensity-score adjustment: solution"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+    code-copy: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+This solution follows the linked chapter's propensity-score covariate-adjustment examples: the continuous score is included in the outcome model, then the score is represented by quintiles. The data are adapted to this practical: treatment is DMF versus TERI, previous DMT efficacy is the effect modifier, and gender and prior relapse count are the adjustment covariates. Age is not included.
+
+**Outcome:** `y = 1` means at least one relapse occurred during the first year after treatment administration; `y = 0` means no relapse occurred during that year.
+
+# 0. Load packages and data
+
+```{r}
+library(interactions)
+
+data_file <- if (file.exists("data/chapter8_effect_modification_data.rds")) {
+  "data/chapter8_effect_modification_data.rds"
+} else {
+  "Chapter_8/data/chapter8_effect_modification_data.rds"
+}
+dat <- readRDS(data_file)
+dat$treatment <- relevel(dat$treatment, ref = "TERI")
+```
+
+# 1. Adjust for the continuous propensity score
+
+Estimate the propensity score in the full cohort from gender and prior relapse count. The continuous-score outcome model adjusts for those covariates and the score. The quintile outcome model instead uses treatment-by-score-quintile-by-efficacy terms and does not add gender or prior relapse count as separate outcome predictors.
+
+```{r}
+# Step 1: Model the probability of receiving DMF from gender and prior relapses.
+ps_fit <- stats::glm(
+  treatment ~ gender + prerelapseNum,
+  family = stats::binomial(),
+  data = dat
+)
+# Step 2: Save each patient's estimated propensity score.
+dat$ps <- stats::predict(ps_fit, type = "response")
+
+# Step 3: Adjust for the score and measured covariates in the outcome model.
+fit_ps_continuous <- stats::glm(
+  y ~ treatment * prevDMTefficacy + gender + prerelapseNum + ps,
+  family = stats::binomial("logit"),
+  data = dat
+)
+
+# Step 4: Estimate the treatment OR separately for each efficacy group.
+continuous_slopes <- interactions::sim_slopes(
+  fit_ps_continuous,
+  pred = "treatment",
+  modx = "prevDMTefficacy",
+  confint = TRUE,
+  robust = "HC3",
+  johnson_neyman = FALSE,
+  data = dat
+)
+
+# Convert the subgroup treatment log ORs and intervals to odds ratios.
+continuous_or <- continuous_slopes$slopes
+continuous_or$prevDMTefficacy <- continuous_or$`Value of prevDMTefficacy`
+continuous_or$OR <- exp(continuous_or$`Est.`)
+continuous_or$OR_low <- exp(continuous_or$`2.5%`)
+continuous_or$OR_high <- exp(continuous_or$`97.5%`)
+continuous_or[c("prevDMTefficacy", "OR", "OR_low", "OR_high", "p")]
+```
+
+# 2. Adjust for propensity-score quintiles
+
+Divide the pooled score distribution into quintiles and allow the treatment association to differ across score groups and efficacy groups, following the chapter's quantile model structure. If estimated scores tie at a quantile cut point, `unique()` removes duplicate cut points, so the data may form fewer than five groups.
+
+```{r}
+# Step 1: Find cut points that divide the estimated score into five groups.
+ps_breaks <- unique(stats::quantile(
+  dat$ps,
+  probs = seq(0, 1, by = 0.2),
+  na.rm = TRUE
+))
+# Step 2: Assign each patient to a propensity-score quintile.
+dat$ps_quintile <- cut(
+  dat$ps,
+  breaks = ps_breaks,
+  labels = seq_len(length(ps_breaks) - 1),
+  include.lowest = TRUE
+)
+dat$ps_quintile <- factor(dat$ps_quintile)
+
+# Step 3: Fit the outcome model allowing treatment effects to vary by
+# propensity-score quintile and previous-efficacy group. Gender and prior relapse
+# count are not entered separately in this outcome model.
+fit_ps_quintile <- stats::glm(
+  y ~ treatment * ps_quintile * prevDMTefficacy,
+  family = stats::binomial("logit"),
+  data = dat
+)
+
+# Step 4: Estimate DMF-versus-TERI ORs for each quintile-by-efficacy combination.
+quintile_slopes <- interactions::sim_slopes(
+  fit_ps_quintile,
+  pred = "treatment",
+  modx = "prevDMTefficacy",
+  mod2 = "ps_quintile",
+  confint = TRUE,
+  robust = "HC3",
+  johnson_neyman = FALSE,
+  data = dat
+)
+
+quintile_or <- do.call(rbind, lapply(seq_along(quintile_slopes$slopes), function(q) {
+  slope <- quintile_slopes$slopes[[q]]
+  data.frame(
+    ps_quintile = q,
+    prevDMTefficacy = slope$`Value of prevDMTefficacy`,
+    OR = exp(slope$`Est.`),
+    OR_low = exp(slope$`2.5%`),
+    OR_high = exp(slope$`97.5%`),
+    p = slope$p
+  )
+}))
+quintile_or
+```
+
+::: {.callout-tip title="Interpretation of the continuous-score results"}
+The continuous-score model estimates DMF-versus-TERI ORs of **0.45** (95% CI **0.37 to 0.55**) in Low efficacy and **0.84** (**0.68 to 1.03**) in High efficacy. These are efficacy-specific conditional odds ratios; the coefficient estimates alone do not establish that the efficacy-group effects differ.
+:::
+
+::: {.callout-tip title="Interpretation of the quintile results"}
+The score quantiles form four groups because some estimated-score cut points tie. Across them, the Low-efficacy ORs are **0.45, 0.58, 0.25, and 0.47**; the High-efficacy ORs are **0.81, 1.27, 0.85, and 0.63**. Grouping the score discards within-group information, and this outcome model does not separately adjust for gender or prior relapse count. These subgroup estimates are descriptive and do not themselves formally test efficacy-group heterogeneity.
+:::
+
+## Questions for discussion
+
+1. How do the low- and High-efficacy treatment associations compare in the continuous-score model?
+2. Do those associations change across propensity-score quintiles?
+3. What information is lost when the continuous score is categorized?
+4. Do either of these outcome regressions produce a weighted pseudo-population? What does that mean for balance diagnostics?
+
+::: {.callout-tip title="Discussion questions and answers"}
+1. **How do the Low- and High-efficacy treatment associations compare in the continuous-score model?** The adjusted DMF-versus-TERI OR is **0.45** in Low efficacy and **0.84** in High efficacy. These are conditional odds ratios from the specified outcome model.
+2. **Do the associations change across propensity-score groups?** The estimates vary across the four groups: Low-efficacy ORs are about **0.45, 0.58, 0.25, and 0.47**; High-efficacy ORs are about **0.81, 1.27, 0.85, and 0.63**. The intervals are often wide, so the pattern does not prove that the treatment association truly changes between score groups.
+3. **What does categorizing the score change?** The grouped model allows treatment associations to vary across broad score groups, but loses within-group detail and can produce less precise estimates. Here ties at the cut points also result in four groups rather than five. The continuous-score model instead adjusts for the score as one continuous term, which assumes a particular functional form.
+4. **Do these regressions create a weighted pseudo-population or weighted balance diagnostics?** No. They include the estimated score as a covariate or use score groups in the regression; neither model applies propensity-score weights. Thus they do not create a weighted pseudo-population, and weighted balance diagnostics are not the output of these approaches. Covariate adjustment also does not guarantee balance by itself.
+5. **What can we conclude about previous DMT efficacy as an effect modifier?** The data-generating model specifies treatment-effect modification by efficacy on the log-odds scale. The fitted subgroup estimates remain model-dependent odds-scale contrasts; standardized risks are needed to describe absolute effects.
+:::

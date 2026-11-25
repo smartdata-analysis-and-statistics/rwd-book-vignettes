@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="1040" viewBox="0 0 1480 1040" role="img" aria-labelledby="title desc">
+  <title id="title">Effect modification and additive interaction with risk summaries</title>
+  <desc id="desc">Two stacked panels contrast effect modification and additive interaction. Both the stratum-specific treatment odds ratios and the joint risks are represented generically. The first panel shows odds ratios and confidence interval limits by efficacy group and their ratio. The second gives formulas for individual risk effects and additive interaction. A note explains that efficacy is an age-predicted modifier in this simulation.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L10,4 L0,8 z" fill="#294d6d"/></marker>
+    <marker id="arrowGray" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L10,4 L0,8 z" fill="#64717b"/></marker>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #243746; }
+      .title { font-size: 25px; font-weight: 700; fill: #294d6d; letter-spacing: .3px; }
+      .heading { font-size: 23px; font-weight: 700; fill: #fff; }
+      .subhead { font-size: 18px; font-weight: 700; fill: #294d6d; }
+      .body { font-size: 17px; }
+      .small { font-size: 15px; }
+      .tiny { font-size: 13px; }
+      .node { font-size: 23px; font-weight: 700; text-anchor: middle; }
+      .nodeLabel { font-size: 14px; text-anchor: middle; }
+      .tableHead { font-size: 15px; font-weight: 700; fill: #294d6d; }
+      .tableText { font-size: 14px; }
+      .bold { font-weight: 700; }
+      .muted { fill: #596b78; }
+    </style>
+  </defs>
+
+  <rect width="1480" height="1040" fill="#f5f7f5"/>
+  <text x="740" y="38" class="title" text-anchor="middle">ONE COHORT · TWO QUESTIONS · SAME TREATMENT, OUTCOME AND EFFICACY GROUPS</text>
+
+  <!-- Panel 1: effect modification -->
+  <rect x="28" y="62" width="1424" height="405" rx="16" fill="#f1f8ef" stroke="#76b28b" stroke-width="2"/>
+  <path d="M44 62 H1436 Q1452 62 1452 78 V110 H28 V78 Q28 62 44 62 Z" fill="#58a779"/>
+  <text x="54" y="94" class="heading">1. EFFECT MODIFICATION (HETEROGENEITY OF EFFECT)</text>
+
+  <text x="58" y="148" class="subhead">Question</text>
+  <text x="58" y="178" class="body">
+    <tspan x="58" dy="0">Does the DMF-versus-TERI</tspan>
+    <tspan x="58" dy="24">effect on any relapse differ</tspan>
+    <tspan x="58" dy="24">between Low- and High-efficacy</tspan>
+    <tspan x="58" dy="24">groups?</tspan>
+  </text>
+  <text x="58" y="292" class="small muted">
+    <tspan x="58" dy="0">Estimate the treatment OR</tspan>
+    <tspan x="58" dy="20">within each efficacy group, then</tspan>
+    <tspan x="58" dy="20">compare the two ORs.</tspan>
+  </text>
+
+  <!-- Treatment-to-outcome edge and modifier link -->
+  <line x1="610" y1="230" x2="793" y2="230" stroke="#294d6d" stroke-width="4" marker-end="url(#arrow)"/>
+  <circle cx="560" cy="230" r="39" fill="#dcecf5" stroke="#294d6d" stroke-width="3"/>
+  <text x="560" y="238" class="node">T</text>
+  <text x="560" y="282" class="nodeLabel">Treatment</text>
+  <circle cx="850" cy="230" r="40" fill="#79c833" stroke="#508d20" stroke-width="3"/>
+  <text x="850" y="238" class="node">Y</text>
+  <text x="850" y="282" class="nodeLabel">Any relapse</text>
+  <circle cx="700" cy="354" r="37" fill="#d9edc6" stroke="#508d20" stroke-width="3"/>
+  <text x="700" y="362" class="node">M</text>
+  <text x="700" y="402" class="nodeLabel">Previous DMT efficacy group</text>
+  <path d="M700 316 C710 277, 730 248, 748 231" fill="none" stroke="#8b63ac" stroke-width="3" stroke-dasharray="9 7"/>
+  <circle cx="748" cy="230" r="6" fill="#8b63ac"/>
+  <text x="700" y="431" class="tiny muted" text-anchor="middle">Dashed link marks a modifier question</text>
+
+  <!-- Stratified OR table -->
+  <rect x="944" y="126" width="486" height="318" rx="13" fill="#fff" stroke="#c4d8c8" stroke-width="2"/>
+  <path d="M957 126 H1417 Q1430 126 1430 139 V164 H944 V139 Q944 126 957 126 Z" fill="#d8eadc"/>
+  <text x="1187" y="153" class="subhead" text-anchor="middle">STRATIFIED ANALYSIS · TREATMENT OR</text>
+  <text x="972" y="193" class="tableHead">Efficacy group (M)</text>
+  <text x="1158" y="193" class="tableHead" text-anchor="middle">DMF vs TERI OR</text>
+  <text x="1330" y="193" class="tableHead" text-anchor="middle">95% CI</text>
+  <line x1="970" y1="204" x2="1405" y2="204" stroke="#cbd6d0"/>
+  <text x="978" y="232" class="tableText">Low (M = 0)</text>
+  <text x="1158" y="232" class="tableText" text-anchor="middle">OR₀</text>
+  <text x="1330" y="232" class="tableText" text-anchor="middle">[L₀, U₀]</text>
+  <line x1="970" y1="246" x2="1405" y2="246" stroke="#e0e7e2"/>
+  <text x="978" y="274" class="tableText">High (M = 1)</text>
+  <text x="1158" y="274" class="tableText" text-anchor="middle">OR₁</text>
+  <text x="1330" y="274" class="tableText" text-anchor="middle">[L₁, U₁]</text>
+  <rect x="970" y="296" width="434" height="53" rx="8" fill="#eef5e9"/>
+  <text x="988" y="319" class="tableText bold">Ratio of treatment ORs (High / Low)</text>
+  <text x="988" y="340" class="small">OR₁ / OR₀ (95% CI [Lᵣ, Uᵣ])</text>
+  <text x="978" y="377" class="small muted">A ratio above 1 means the treatment OR is higher</text>
+  <text x="978" y="397" class="small muted">in the High-efficacy group; 1 means the ORs are equal.</text>
+  <text x="978" y="425" class="tiny muted">Outcome: any relapse during the first year after treatment.</text>
+
+  <!-- Panel 2: statistical interaction -->
+  <rect x="28" y="488" width="1424" height="458" rx="16" fill="#fbf1f0" stroke="#d28b87" stroke-width="2"/>
+  <path d="M44 488 H1436 Q1452 488 1452 504 V536 H28 V504 Q28 488 44 488 Z" fill="#c95f5a"/>
+  <text x="54" y="520" class="heading">2. ADDITIVE INTERACTION (JOINT EFFECTS ON THE RISK SCALE)</text>
+
+  <text x="58" y="573" class="subhead">Question</text>
+  <text x="58" y="603" class="body">
+    <tspan x="58" dy="0">Does the joint risk under</tspan>
+    <tspan x="58" dy="24">DMF and High efficacy differ</tspan>
+    <tspan x="58" dy="24">from the sum of their</tspan>
+    <tspan x="58" dy="24">individual risk effects?</tspan>
+  </text>
+  <text x="58" y="690" class="small muted">
+    <tspan x="58" dy="0">Use probabilities (risks), not</tspan>
+    <tspan x="58" dy="20">odds ratios, to calculate this</tspan>
+    <tspan x="58" dy="20">risk-scale contrast.</tspan>
+  </text>
+
+  <!-- Two joint exposures -->
+  <circle cx="505" cy="638" r="37" fill="#f2bd61" stroke="#bd842e" stroke-width="3"/>
+  <text x="505" y="646" class="node">T</text>
+  <text x="505" y="683" class="nodeLabel">Treatment</text>
+  <circle cx="505" cy="796" r="37" fill="#b6a0d8" stroke="#765a9d" stroke-width="3"/>
+  <text x="505" y="804" class="node">M</text>
+  <text x="505" y="841" class="nodeLabel">Previous DMT efficacy group</text>
+  <circle cx="850" cy="730" r="40" fill="#79c833" stroke="#508d20" stroke-width="3"/>
+  <text x="850" y="738" class="node">Y</text>
+  <text x="850" y="779" class="nodeLabel">Any relapse</text>
+  <path d="M542 638 L810 718" fill="none" stroke="#294d6d" stroke-width="3" marker-end="url(#arrow)"/>
+  <path d="M542 796 L810 742" fill="none" stroke="#294d6d" stroke-width="3" marker-end="url(#arrow)"/>
+  <text x="690" y="884" class="tiny muted" text-anchor="middle">T and M are the two factors whose joint risk is evaluated.</text>
+
+  <!-- Generic joint risk table and additive interaction calculations -->
+  <rect x="944" y="552" width="486" height="354" rx="13" fill="#fff" stroke="#e2c7c5" stroke-width="2"/>
+  <path d="M957 552 H1417 Q1430 552 1430 565 V590 H944 V565 Q944 552 957 552 Z" fill="#f3d9d7"/>
+  <text x="1187" y="579" class="subhead" text-anchor="middle">GENERIC JOINT RISK TABLE</text>
+  <text x="1004" y="622" class="tableHead">Treatment (T)</text>
+  <text x="1195" y="622" class="tableHead" text-anchor="middle">M = 0 · Low</text>
+  <text x="1350" y="622" class="tableHead" text-anchor="middle">M = 1 · High</text>
+  <line x1="970" y1="635" x2="1405" y2="635" stroke="#d8cecd"/>
+  <text x="1002" y="667" class="tableText">T = 0 · TERI</text>
+  <text x="1195" y="667" class="tableText" text-anchor="middle">p00</text>
+  <text x="1350" y="667" class="tableText" text-anchor="middle">p01</text>
+  <text x="1002" y="708" class="tableText">T = 1 · DMF</text>
+  <text x="1195" y="708" class="tableText" text-anchor="middle">p10</text>
+  <text x="1350" y="708" class="tableText" text-anchor="middle">p11</text>
+  <line x1="970" y1="725" x2="1405" y2="725" stroke="#e5dcdb"/>
+  <text x="978" y="749" class="small">Individual effects:</text>
+  <text x="978" y="770" class="small">T effect when M = 0: p10 − p00</text>
+  <text x="978" y="791" class="small">M effect when T = 0: p01 − p00</text>
+  <rect x="970" y="805" width="434" height="78" rx="8" fill="#fbefee"/>
+  <text x="988" y="829" class="tableText bold">Additive expectation under no interaction</text>
+  <text x="988" y="851" class="small">p10 + p01 − p00</text>
+  <text x="988" y="873" class="small bold">Additive interaction: p11 − p10 − p01 + p00</text>
+
+  <rect x="28" y="965" width="1424" height="54" rx="12" fill="#e8edf0"/>
+  <text x="52" y="989" class="small bold">Interpret this simulation carefully:</text>
+  <text x="290" y="989" class="small">Previous DMT efficacy is the modifier; age predicts efficacy. The actual logistic product term tests interaction on the log-odds scale.</text>
+  <text x="52" y="1009" class="tiny muted">For additive interaction, use predicted risks in the formula above; odds ratios alone do not provide the risk-scale contrast.</text>
+</svg>

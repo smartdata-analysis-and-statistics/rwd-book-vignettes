@@ -1,0 +1,142 @@
+---
+title: "Practical 2: Covariate adjustment"
+subtitle: "Interaction and effect modification by previous DMT efficacy"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+    code-copy: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+This practical uses the simulated cohort from [Practical 1](chapter8_practical1_task.qmd). Previous DMT efficacy is the effect modifier. Treatment assignment depends on gender and prior relapse count; those same variables affect relapse and are adjusted for in both analyses.
+
+**Outcome definition:** `y = 1` means the patient had at least one relapse during the first year after treatment administration; `y = 0` means no relapse occurred in that year.
+
+# 0. Load the cohort
+
+```{r}
+#| eval: false
+dat <- readRDS("data/chapter8_effect_modification_data.rds")
+dat$treatment <- relevel(dat$treatment, ref = "TERI")
+table(dat$prevDMTefficacy, dat$treatment)
+```
+
+# 1. Covariate adjustment
+
+## 1.1. Interaction scenario
+
+Here treatment and previous DMT efficacy are treated as two predictors of relapse. Fit the logistic model with both main effects and their product term, adjusting for the treatment-outcome confounders. The product-term coefficient tests interaction on the log-odds (multiplicative odds) scale.
+
+```{r}
+#| eval: false
+fit_interaction <- glm(
+  y ~ treatment * prevDMTefficacy + gender + prerelapseNum,
+  family = binomial(), data = dat
+)
+summary(fit_interaction)
+exp(cbind(OR = coef(fit_interaction), confint.default(fit_interaction)))
+
+```
+
+**Tasks:** Report the treatment-by-efficacy coefficient and its confidence interval. Interpret its exponent as a ratio of treatment odds ratios across efficacy groups.
+
+## 1.2. Effect modification scenario
+
+Now focus on the treatment effect within each previous-efficacy group. This is a subgroup-effect question: estimate the adjusted DMF-versus-TERI odds ratio in Low and High efficacy. A treatment-by-efficacy term can be used to obtain both subgroup contrasts in one model. The confounder adjustment set remains gender and prior relapse count.
+
+```{r}
+#| eval: false
+fit_effect_modification <- glm(
+  y ~ treatment * prevDMTefficacy + gender + prerelapseNum,
+  family = binomial(), data = dat
+)
+
+# Conditional DMF-versus-TERI odds ratio in each efficacy group
+library(emmeans)
+emm <- emmeans(fit_effect_modification, ~ treatment | prevDMTefficacy)
+summary(contrast(emm, method = "revpairwise"),
+        type = "response", infer = c(TRUE, TRUE))
+
+# Standardized risks and risk differences by efficacy group
+standardized_risks <- do.call(rbind, lapply(levels(dat$prevDMTefficacy), function(g) {
+  subgroup <- subset(dat, prevDMTefficacy == g)
+  under_teri <- subgroup
+  under_dmf <- subgroup
+  under_teri$treatment <- factor("TERI", levels = levels(dat$treatment))
+  under_dmf$treatment <- factor("DMF", levels = levels(dat$treatment))
+  risk_teri <- mean(predict(fit_effect_modification, newdata = under_teri,
+                            type = "response"))
+  risk_dmf <- mean(predict(fit_effect_modification, newdata = under_dmf,
+                           type = "response"))
+  data.frame(prevDMTefficacy = g, risk_teri, risk_dmf,
+             risk_difference = risk_dmf - risk_teri)
+}))
+standardized_risks
+
+# Joint ORs, stratum-specific treatment ORs, multiplicative interaction, and RERI
+library(interactionR)
+interactionR::interactionR(
+  fit_effect_modification,
+  exposure_names = c("prevDMTefficacy", "treatment"),
+  ci.type = "mover", ci.level = 0.95,
+  em = TRUE, recode = FALSE
+)$dframe
+```
+
+**Tasks:** Report adjusted treatment ORs and standardized risks under each treatment in both efficacy groups. Compare the group-specific risk differences. From the `interactionR` output, report `OR00`, `OR01`, `OR10`, `OR11`, the multiplicative interaction measure, and RERI. Explain what each represents and why the OR-based RERI is not a risk-scale additive interaction. State the effect scale for every comparison; do not infer equal risk differences from a null log-odds product term.
+
+# 2. Stratification
+
+## 2.1. Efficacy-specific models
+
+Fit separate adjusted logistic regressions in the Low- and High-efficacy groups. Each treatment coefficient gives the conditional treatment OR for that group. These fits are an alternative way to estimate subgroup-specific effects; comparing their p-values is not a test that the effects differ.
+
+```{r}
+#| eval: false
+fit_low <- glm(
+  y ~ treatment + gender + prerelapseNum,
+  family = binomial(link = "logit"),
+  data = subset(dat, prevDMTefficacy == "Low")
+)
+fit_high <- glm(
+  y ~ treatment + gender + prerelapseNum,
+  family = binomial(link = "logit"),
+  data = subset(dat, prevDMTefficacy == "High")
+)
+exp(cbind(OR = coef(fit_low), confint.default(fit_low)))["treatmentDMF", ]
+exp(cbind(OR = coef(fit_high), confint.default(fit_high)))["treatmentDMF", ]
+```
+
+## 2.2. Interaction model
+
+Use one pooled model with treatment-by-efficacy and treatment-by-confounder terms. This allows the treatment association to vary by efficacy, gender, and prior relapse count. `emmeans` below compares treatments within each efficacy group at Female and zero prior relapses; these are conditional ORs for that covariate profile.
+
+```{r}
+#| eval: false
+fit_all <- glm(
+  y ~ treatment * (prevDMTefficacy + gender + prerelapseNum),
+  family = binomial(link = "logit"), data = dat
+)
+summary(fit_all)
+
+emm_all <- emmeans(
+  fit_all, ~ treatment | prevDMTefficacy,
+  at = list(gender = "Female", prerelapseNum = 0)
+)
+contrast(emm_all, method = "revpairwise", adjust = "none") |>
+  summary(type = "response", infer = c(TRUE, TRUE))
+```
+
+## Questions for discussion
+
+1. What is the difference between the interaction coefficient and the subgroup-specific treatment effects?
+2. Why are gender and prior relapse count included in the adjustment set in both scenarios?
+3. How do the treatment ORs and standardized risk differences compare across previous-efficacy groups?
+4. Why is an OR-based RERI not a risk-scale additive interaction measure?

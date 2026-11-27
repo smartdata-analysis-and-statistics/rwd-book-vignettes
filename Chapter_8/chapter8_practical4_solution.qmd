@@ -1,6 +1,6 @@
 ---
-title: "Practical 4: Propensity-score weighting"
-subtitle: "Common, separate, and subgroup-balancing weights: solution"
+title: "Practical 4: Propensity-score matching — solution"
+subtitle: "Comparing matching designs for subgroup effects: solution"
 format:
   html:
     theme: cosmo
@@ -15,13 +15,41 @@ execute:
   message: false
 ---
 
-This solution follows the three approaches in the book's **Propensity Score Weighting** section. Each targets the DMF-treated population (ATT), then estimates the DMF-versus-TERI odds ratio for Low- and High-efficacy groups. The outcome `y = 1` means at least one relapse occurred during the first year after treatment administration; `y = 0` means no relapse during that year. Gender and prior relapse count are the treatment-outcome confounders used in the propensity score.
+PS methods can reduce confounding by measured baseline covariates, but they do not address unmeasured confounding. This practical focuses on PS matching.
+
+The PS is the probability of receiving DMF rather than TERI given measured covariates. Matching pairs patients from different treatment groups with similar scores.
+
+In this simulated cohort, previous DMT efficacy modifies the treatment effect. Gender and prior-relapse count confound treatment and relapse; age predicts previous efficacy and relapse and is included in the outcome models.
+
+# Learning objectives
+
+- Estimate propensity scores and match patients using stratified and joint designs.
+- Assess matching quality using subgroup balance, overlap, retained sample size, and effective sample size.
+- Compare subgroup treatment ORs and uncertainty across matching designs.
+
+::: {.callout-note title="Check matching quality and sensitivity"}
+Check balance within efficacy groups, PS overlap, retained patient counts, and matching weights. With replacement, also report control effective sample size and the largest reuse weight. Compare plausible calipers and matching with or without replacement; choose based on diagnostics, not on which OR is most appealing.
+
+We use 1:1 nearest-neighbor matching with replacement and a 0.2 SD logit-PS caliper. Austin (2011) describes this as a commonly used starting point, not a guarantee of optimal balance. In this dataset, full matching concentrated control weights, leaving an effective control sample of about 10 per efficacy group. The caliper design improved balance and raised those effective sample sizes to about 787 (Low) and 558 (High). Without replacement, the 1:1 design had substantial imbalance in the High group. Narrow calipers can exclude treated patients and change the target to the matched treated; wider calipers can allow poorer matches. [Austin (2011)](https://pmc.ncbi.nlm.nih.gov/articles/PMC3120982/), [MatchIt matching guidance](https://cran.r-project.org/web/packages/MatchIt/vignettes/matching-methods.html).
+
+Because controls can be reused, we use HC3 robust standard errors for the weighted outcome models ([MatchIt effect-estimation guidance](https://cran.r-project.org/web/packages/MatchIt/vignettes/estimating-effects.html)).
+:::
+
+## Roadmap
+
+| Approach | Design choice | Question it answers |
+| -------- | ------------- | ------------------- |
+| Stratified | Estimate separate PS models and match within each efficacy group | How do treatment effects compare across efficacy groups? |
+| Joint | Estimate one PS model for the full cohort; matches may cross efficacy groups | How do subgroup estimates compare with stratified matching? |
+| Joint + exact | Estimate the PS from confounders (`L`) and match exactly on efficacy (`M`) | Does exact matching on efficacy change balance or subgroup estimates? |
+| Interaction + exact | Include `L × M` terms in the PS model and match exactly on efficacy | Do the interaction terms improve within-group balance? |
 
 # 0. Load packages and data
 
 ```{r}
-library(WeightIt)
-library(survey)
+library(dplyr)
+library(MatchIt)
+library(jtools)
 library(interactions)
 
 data_file <- if (file.exists("data/chapter8_effect_modification_data.rds")) {
@@ -32,174 +60,267 @@ data_file <- if (file.exists("data/chapter8_effect_modification_data.rds")) {
 dat <- readRDS(data_file)
 dat$treatment <- relevel(dat$treatment, ref = "TERI")
 
-or_from_slopes <- function(slope_object) {
-  out <- slope_object$slopes
-  out$prevDMTefficacy <- out$`Value of prevDMTefficacy`
-  out$OR <- exp(out$`Est.`)
-  out$OR_low <- exp(out$`2.5%`)
-  out$OR_high <- exp(out$`97.5%`)
-  out[c("prevDMTefficacy", "OR", "OR_low", "OR_high", "p")]
-}
+```
 
-or_from_fit <- function(model, group) {
-  b <- stats::coef(model)["treatmentDMF"]
-  ci <- stats::confint(model)["treatmentDMF", ]
+# 1. Stratification approach
+
+Estimate a separate PS within each efficacy group. Fit a weighted logistic model in each matched group, adjusting for gender, prior-relapse count, and age.
+
+In each table, `p` tests whether that subgroup OR equals 1; it does not test whether the Low- and High-efficacy ORs differ.
+
+```{r}
+# Step 1: Estimate a separate propensity score and apply nearest-neighbor matching.
+fit_ps1_low <- matchit(treatment ~ gender + prerelapseNum,
+                     data = subset(dat, prevDMTefficacy == "Low"),
+                     method = "nearest", distance = "glm", link = "linear.logit",
+                     caliper = 0.2, std.caliper = TRUE, replace = TRUE,
+                     ratio = 1, estimand = "ATT")
+fit_ps1_high <- matchit(treatment ~ gender + prerelapseNum,
+                      data = subset(dat, prevDMTefficacy == "High"),
+                      method = "nearest", distance = "glm", link = "linear.logit",
+                      caliper = 0.2, std.caliper = TRUE, replace = TRUE,
+                      ratio = 1, estimand = "ATT")
+
+# Step 2: Extract the matched samples, keeping the efficacy groups separate.
+matched_1_low <- match.data(fit_ps1_low)
+matched_1_high <- match.data(fit_ps1_high)
+
+# Step 3: Fit a weighted logistic outcome model separately in each matched group.
+fit_1_low <- glm(y ~ treatment + gender + prerelapseNum + age_c,
+                 family = binomial(link = "logit"), weights = weights, data = matched_1_low)
+fit_1_high <- glm(y ~ treatment + gender + prerelapseNum + age_c,
+                  family = binomial(link = "logit"), weights = weights, data = matched_1_high)
+
+# Step 4: Report HC3 robust confidence intervals.
+sum_1_low <- jtools::summ(fit_1_low, robust = "HC3",
+                          confint = TRUE, exp = TRUE)
+sum_1_high <- jtools::summ(fit_1_high, robust = "HC3",
+                           confint = TRUE, exp = TRUE)
+
+# Step 5: Collect the treatment ORs and confidence intervals for comparison.
+coef_1_low <- sum_1_low$coeftable["treatmentDMF", ]
+coef_1_high <- sum_1_high$coeftable["treatmentDMF", ]
+
+results_1 <- dplyr::bind_rows(
   data.frame(
-    prevDMTefficacy = group,
-    OR = exp(unname(b)),
-    OR_low = exp(ci[1]),
-    OR_high = exp(ci[2]),
-    row.names = NULL
+    prevDMTefficacy = "Low",
+    OR = unname(coef_1_low[["exp(Est.)"]]),
+    OR_low = unname(coef_1_low[["2.5%"]]),
+    OR_high = unname(coef_1_low[["97.5%"]]),
+    p = unname(coef_1_low[["p"]])
+  ),
+  data.frame(
+    prevDMTefficacy = "High",
+    OR = unname(coef_1_high[["exp(Est.)"]]),
+    OR_low = unname(coef_1_high[["2.5%"]]),
+    OR_high = unname(coef_1_high[["97.5%"]]),
+    p = unname(coef_1_high[["p"]])
   )
-}
+)
+results_1
 ```
 
-# 1. Common model
-
-Estimate one ATT propensity score model in the full cohort using gender and prior relapse count to model treatment assignment. The outcome model then includes the treatment-by-efficacy interaction so the DMF-versus-TERI OR can differ between efficacy groups.
-
-`svydesign(~1, ...)` is needed here because `svyglm()` takes a survey-design object as its input. `~1` says there are no additional cluster or stratum variables; the supplied ATT weights are still used. The outcome formula can—and here does—use the original factor variables rather than manually created 0/1 indicators.
-
-```{r}
-# Step 1: Estimate propensity scores from gender and prior relapse count.
-# ATT weights target the patients who received DMF.
-w_common <- weightit(
-  treatment ~ gender + prerelapseNum,
-  data = dat,
-  method = "ps",
-  estimand = "ATT",
-  focal = "DMF"
-)
-
-# Step 2: Put the ATT weights into a survey design for weighted regression.
-# ~1 means there are no additional cluster or stratum variables.
-design_common <- svydesign(~1, weights = w_common$weights, data = dat)
-
-# Step 3: Fit a weighted outcome model with efficacy-specific treatment effects.
-fit_common <- svyglm(
-  y ~ treatment * prevDMTefficacy,
-  design = design_common,
-  family = quasibinomial("logit")
-)
-
-# Step 4: Estimate the DMF-versus-TERI OR separately for low and High-efficacy.
-common_slopes <- interactions::sim_slopes(
-  fit_common,
-  pred = "treatment",
-  modx = "prevDMTefficacy",
-  confint = TRUE,
-  johnson_neyman = FALSE,
-  data = dat
-)
-# Convert the treatment log-odds slopes and confidence limits to ORs.
-common_or <- or_from_slopes(common_slopes)
-common_or
-```
-
-::: {.callout-tip title="Interpretation of the common-model results"}
-The common weighted model estimates DMF-versus-TERI ORs of **0.46** (95% CI **0.37 to 0.56**) in Low efficacy and **0.84** (**0.67 to 1.04**) in High efficacy. Their ratio is the exponentiated treatment-by-efficacy coefficient; this is odds-scale effect heterogeneity. The subgroup ORs and their intervals do not establish differences in absolute relapse risk.
+::: {.callout-tip title="Comments on the stratified results"}
+The DMF-versus-TERI OR is 0.45 in Low efficacy (95% CI 0.35–0.59) and 0.82 in High efficacy (0.63–1.07). The Low-group interval excludes 1; the High-group interval includes 1. These estimates are close to Practical 3's 0.43 and 0.87. The subgroup intervals do not test whether the ORs differ; that requires a direct contrast.
 :::
 
-# 2. Separate models
+# 2. Joint approach
 
-Estimate the treatment score separately within each efficacy group. Trim the weights as in the book's example, then fit the weighted outcome model within each group.
+The pooled designs estimate one PS for the full cohort. In **2.1**, it includes the confounders (`L`) and efficacy (`M`), so matched sets may cross efficacy groups. In **2.2**, the PS includes `L` only and matching is exact on `M`.
 
-```{r}
-# Step 1: Estimate an ATT propensity score separately in the High-efficacy group.
-w_high <- weightit(
-  treatment ~ gender + prerelapseNum,
-  data = subset(dat, prevDMTefficacy == "High"),
-  method = "ps",
-  estimand = "ATT",
-  focal = "DMF"
-)
-# Step 2: Apply the trimming rule used in the book's example.
-weight_high <- WeightIt::trim(w_high$weights, at = 1, lower = TRUE)
+## 2.1 Without exact matching
 
-# Repeat the subgroup-specific score estimation and trimming for Low-efficacy.
-w_low <- weightit(
-  treatment ~ gender + prerelapseNum,
-  data = subset(dat, prevDMTefficacy == "Low"),
-  method = "ps",
-  estimand = "ATT",
-  focal = "DMF"
-)
-weight_low <- WeightIt::trim(w_low$weights, at = 1, lower = TRUE)
-
-# Step 3: Create one survey design per efficacy group, carrying its ATT weights.
-design_high <- svydesign(
-  ~1, weights = weight_high,
-  data = subset(dat, prevDMTefficacy == "High")
-)
-fit_high <- svyglm(y ~ treatment, design = design_high,
-                   family = binomial("logit"))
-
-# Fit the same weighted outcome model in the Low-efficacy group.
-design_low <- svydesign(
-  ~1, weights = weight_low,
-  data = subset(dat, prevDMTefficacy == "Low")
-)
-fit_low <- svyglm(y ~ treatment, design = design_low,
-                  family = binomial("logit"))
-
-# Step 4: Extract and display the DMF-versus-TERI OR and CI for each group.
-separate_or <- rbind(
-  or_from_fit(fit_low, "Low"),
-  or_from_fit(fit_high, "High")
-)
-separate_or
-```
-
-::: {.callout-tip title="Interpretation of the separate-model results"}
-The separate models estimate ORs of **0.46** (95% CI **0.37 to 0.57**) in Low efficacy and **0.83** (**0.67 to 1.04**) in High efficacy. The models estimate each efficacy-group effect independently; this pair of fits does not itself provide a formal test that the two ORs differ.
-:::
-
-# 3. Weights from the subgroup-balancing propensity scores
-
-Estimate an initial pooled ATT propensity score, then use `sbps()` to adjust the weights for subgroup balance. Apply the same weighted outcome model to obtain the efficacy-specific treatment ORs.
+Estimate one PS using gender, prior-relapse count, and previous efficacy. Do not restrict matches by efficacy, so sets may include both groups. Fit a weighted logistic model with a treatment-by-efficacy term, adjusting for gender, prior relapse, and age; use `sim_slopes()` with HC3 uncertainty to report subgroup ORs.
 
 ```{r}
-# Step 1: Estimate one pooled ATT propensity score as the starting model.
-w_start <- weightit(
-  treatment ~ gender + prerelapseNum + prevDMTefficacy,
-  data = dat,
-  method = "ps",
-  estimand = "ATT",
-  focal = "DMF"
-)
-# Step 2: Adapt the pooled weights to balance within previous-efficacy groups.
-w_sb <- sbps(w_start, moderator = "prevDMTefficacy", data = dat)
+# Step 1: Estimate one propensity score in the full cohort.
+fit_ps2 <- matchit(treatment ~ gender + prerelapseNum + prevDMTefficacy,
+                 data = dat,
+                 method = "nearest",
+                 distance = "glm",
+                 link = "linear.logit",
+                 caliper = 0.2, std.caliper = TRUE,
+                 replace = TRUE, ratio = 1, estimand = "ATT")
 
-# Step 3: Carry the subgroup-balancing ATT weights into the survey design.
-design_sb <- svydesign(~1, weights = w_sb$weights, data = dat)
-# Step 4: Estimate efficacy-specific treatment effects in the weighted outcome model.
-fit_sb <- svyglm(
-  y ~ treatment * prevDMTefficacy,
-  design = design_sb,
-  family = quasibinomial("logit")
+# Step 2: Extract the matched sample. No exact subgroup restriction is used.
+matched_2 <- match.data(fit_ps2)
+
+# Step 3: Fit the model
+fit_2 <- glm(y ~ treatment * prevDMTefficacy + gender + prerelapseNum + age_c,
+             data = matched_2,
+             weights = weights,
+             family = binomial(link = "logit"))
+
+fit_2res <- interactions::sim_slopes(fit_2 ,
+                                      pred = treatment,
+                                      modx = prevDMTefficacy,
+                                      robust = "HC3",
+                                      johnson_neyman = FALSE,
+                                      confint = TRUE,
+                                      data = matched_2)
+
+# Step 4: Exponentiate estimates and confidence intervals
+results_2 <- fit_2res$slopes
+results_2$Est. <- exp(results_2$Est.)
+results_2$'2.5%' <- exp(results_2$'2.5%')
+results_2$'97.5%' <- exp(results_2$'97.5%')
+results_2 <- dplyr::transmute(
+  results_2,
+  prevDMTefficacy = `Value of prevDMTefficacy`,
+  OR = Est.,
+  OR_low = `2.5%`,
+  OR_high = `97.5%`,
+  p = p
 )
 
-# Step 5: Calculate the DMF-versus-TERI OR in each previous-efficacy group.
-sb_slopes <- interactions::sim_slopes(
-  fit_sb,
-  pred = "treatment",
-  modx = "prevDMTefficacy",
-  confint = TRUE,
-  johnson_neyman = FALSE,
-  data = dat
-)
-sb_or <- or_from_slopes(sb_slopes)
-sb_or
+results_2
 ```
 
-::: {.callout-tip title="Interpretation of the subgroup-balancing results"}
-The subgroup-balancing estimates are **0.46** (95% CI **0.37 to 0.57**) in Low efficacy and **0.83** (**0.67 to 1.04**) in High efficacy. `sbps()` changes the weights to target balance within previous-efficacy groups; the ORs remain relative effects on the odds scale, not absolute risk differences.
+Including efficacy in the PS helps balance its distribution across treatment groups; it does not imply that efficacy causes treatment. The outcome model's treatment-by-efficacy term estimates subgroup contrasts.
+
+## 2.2 With exact matching
+
+As in 2.1, estimate one PS for the full cohort, but include only gender and prior-relapse count. Use `exact = ~ prevDMTefficacy` to match within efficacy groups. Fit the same weighted outcome model and report subgroup ORs with HC3 uncertainty.
+
+```{r}
+# Step 1: Estimate the pooled propensity score and require exact efficacy matches.
+fit_ps3 <- matchit(treatment ~ gender + prerelapseNum,
+                 data = dat,
+                 method = "nearest",
+                 distance = "glm",
+                 link = "linear.logit",
+                 caliper = 0.2, std.caliper = TRUE,
+                 replace = TRUE, ratio = 1, estimand = "ATT",
+                 exact = ~ prevDMTefficacy)
+
+# Step 2: Extract the matched sample.
+matched_3 <- match.data(fit_ps3)
+
+# Step 3: Fit the model.
+fit_3 <- glm(y ~ treatment * prevDMTefficacy + gender + prerelapseNum + age_c,
+            data = matched_3,
+            weights = weights,
+            family = binomial(link = "logit"))
+fit_3res <- interactions::sim_slopes(fit_3,
+                                     pred = treatment,
+                                     modx = prevDMTefficacy, # effect modifier
+                                     robust = "HC3",
+                                     johnson_neyman = FALSE,
+                                     confint = TRUE,
+                                     data = matched_3)
+
+# Step 4: Exponentiate estimates and confidence intervals
+results_3 <- fit_3res$slopes
+results_3$Est. <- exp(results_3$Est.)
+results_3$'2.5%' <- exp(results_3$'2.5%')
+results_3$'97.5%' <- exp(results_3$'97.5%')
+results_3 <- dplyr::transmute(
+  results_3,
+  prevDMTefficacy = `Value of prevDMTefficacy`,
+  OR = Est.,
+  OR_low = `2.5%`,
+  OR_high = `97.5%`,
+  p = p
+)
+
+results_3
+```
+
+Exact matching keeps each set within one efficacy group, but does not guarantee balance on gender or prior relapse. It can also reduce overlap and change which treated patients contribute to the ATT. Age is included in the outcome model because it predicts efficacy and relapse.
+
+::: {.callout-tip title="Comments on the joint results"}
+Without exact matching, the ORs are 0.45 in Low efficacy and 0.82 in High efficacy. With exact matching, they are 0.46 and 0.84. The Low-group intervals exclude 1, while the High-group intervals include 1. Exact matching makes little difference to the point estimates here. These results do not test whether the subgroup ORs differ; use a direct treatment-by-efficacy contrast and check balance and retention for each design.
 :::
 
-::: {.callout-tip title="Discussion questions and answers"}
-1. **What treatment-assignment model does the common approach use?** It estimates one pooled propensity score from gender and prior relapse count, with no efficacy term or efficacy interaction. Thus, it does not allow those treatment-assignment relationships to vary by efficacy group. The separate and subgroup-balancing approaches address efficacy groups differently in their score fitting or weight construction.
-2. **What do the other approaches change?** The separate approach estimates a propensity score within each efficacy group. The subgroup-balancing approach starts with one pooled score and adjusts its weights to improve balance within previous-efficacy groups.
-3. **Are the estimated ORs similar?** Compare the displayed estimates and confidence intervals from all three approaches. Differences can arise from the weight construction and target population.
-4. **Do the two subgroup estimates alone establish effect modification?** No. The separate models do not directly test whether their ORs differ. The common and subgroup-balancing models include a treatment-by-efficacy term; use that contrast and its interval to quantify heterogeneity on the odds-ratio scale.
-5. **What does ATT target, and what assumptions remain?** Each pooled ATT analysis targets the DMF-treated population in the cohort; the separate analyses target the DMF-treated patients within each efficacy group. Weighting alone cannot establish no unmeasured confounding, correct model specification, positivity, or that the simulated causal structure applies to another population. The reported ORs are relative measures and do not directly give absolute risk differences.
+# 3. Interaction
+
+Interactions between the confounders (`L`) and efficacy (`M`) let confounder-treatment associations vary across efficacy groups. Here, estimate one PS for the full cohort and match exactly within efficacy groups.
+
+```{r}
+# Step 1: Estimate the pooled propensity score with L-by-M interactions and exact efficacy matches.
+fit_ps4 <- matchit(treatment ~ prevDMTefficacy * (gender + prerelapseNum),
+                 data = dat,
+                 method = "nearest",
+                 distance = "glm",
+                 link = "linear.logit",
+                 caliper = 0.2, std.caliper = TRUE,
+                 replace = TRUE, ratio = 1, estimand = "ATT",
+                 exact = ~ prevDMTefficacy)
+
+# Step 2: Extract the matched sample.
+matched_4 <- match.data(fit_ps4)
+
+# Step 3: Fit the weighted outcome model.
+fit_4 <- glm(y ~ treatment * prevDMTefficacy + gender + prerelapseNum + age_c,
+            data = matched_4,
+            weights = weights,
+            family = binomial(link = "logit"))
+fit_4res <- interactions::sim_slopes(fit_4,
+                                     pred = treatment,
+                                     modx = prevDMTefficacy,
+                                     robust = "HC3",
+                                     johnson_neyman = FALSE,
+                                     confint = TRUE,
+                                     data = matched_4)
+
+# Step 4: Exponentiate estimates and confidence intervals.
+results_4 <- fit_4res$slopes
+results_4$Est. <- exp(results_4$Est.)
+results_4$'2.5%' <- exp(results_4$'2.5%')
+results_4$'97.5%' <- exp(results_4$'97.5%')
+results_4 <- dplyr::transmute(
+  results_4,
+  prevDMTefficacy = `Value of prevDMTefficacy`,
+  OR = Est.,
+  OR_low = `2.5%`,
+  OR_high = `97.5%`,
+  p = p
+)
+
+results_4
+```
+
+This PS specification allows gender and prior-relapse associations with treatment to vary by efficacy. Compare its balance with the joint exact-matching design to see whether the added terms help.
+
+::: {.callout-tip title="What these estimates show"}
+This design estimates a DMF-versus-TERI OR of 0.45 in Low efficacy (95% CI 0.35 to 0.59) and 0.82 in High efficacy (95% CI 0.63 to 1.07), close to Practical 3. The intervals describe each subgroup effect; a direct contrast is needed to test whether the ORs differ.
+:::
+
+# 4. Compare the designs
+
+```{r}
+# Step 1: Combine subgroup estimates from the four matching designs.
+comparison <- dplyr::bind_rows(
+  dplyr::mutate(results_1, approach = "1. Stratified + exact"),
+  dplyr::mutate(results_2, approach = "2. Joint, no exact"),
+  dplyr::mutate(results_3, approach = "3. Joint + exact"),
+  dplyr::mutate(results_4, approach = "4. Interaction + exact")
+) %>% dplyr::select(approach, prevDMTefficacy, OR, OR_low, OR_high, p)
+comparison
+```
+
+::: {.callout-tip title="Interpretation across the four designs"}
+Across designs, ORs are 0.45–0.46 in Low efficacy and 0.82–0.84 in High efficacy, close to Practical 3's 0.43 and 0.87. The Low-efficacy intervals exclude 1; the High-efficacy intervals include 1. These intervals do not test whether subgroup ORs differ; use a direct treatment-by-efficacy contrast.
+
+These are odds ratios, not absolute risk differences. Similar ORs do not establish that balance, overlap, or target populations are comparable. Check those diagnostics, and report standardized risks and risk differences to describe absolute effects. With replacement, control effective sample size is smaller than the number of unique controls.
+:::
+
+::: {.callout-tip title="Questions for discussion"}
+1. **Compare the Low- and High-efficacy point estimates. What does the contrast suggest, and what additional evidence is needed before concluding that the treatment OR differs by efficacy group?**
+
+   **Answer:** In the interaction-plus-exact design, the OR is 0.45 in Low efficacy (95% CI 0.35–0.59) and 0.82 in High efficacy (95% CI 0.63–1.07). The estimates suggest a stronger odds reduction in Low efficacy; a direct contrast is needed to test the difference.
+
+2. **Why is it incorrect to infer effect modification from one subgroup p-value being smaller than another? Which model term or contrast would directly assess the difference between subgroup effects?**
+
+   **Answer:** Each p-value tests one subgroup OR against 1, not whether the subgroup ORs differ. Test the treatment-by-efficacy term or the ratio of subgroup ORs.
+
+3. **The four matching designs produce similar ORs. What diagnostics would you inspect to decide whether their estimates also come from comparable balance, overlap, and treated populations?**
+
+   **Answer:** Compare within-group standardized mean differences, PS overlap, retained treated counts, control effective sample sizes, and reuse weights. Similar ORs do not guarantee similar balance or target populations.
+
+4. **Why is age not part of the confounder adjustment set in this simulation, even though it predicts previous DMT efficacy?**
+
+   **Answer:** Age predicts efficacy and relapse, but not treatment, in this simulation. It is therefore included in the outcome model, not the PS model.
+
+
 :::

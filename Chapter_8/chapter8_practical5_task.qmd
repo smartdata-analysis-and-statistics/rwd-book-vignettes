@@ -1,6 +1,6 @@
 ---
-title: "Practical 5: Covariate adjustment for the propensity score"
-subtitle: "Continuous and quantile propensity-score adjustment"
+title: "Practical 5: Propensity-score weighting"
+subtitle: "Common, separate, and subgroup-balancing weights"
 format:
   html:
     theme: cosmo
@@ -15,14 +15,22 @@ execute:
   message: false
 ---
 
-This practical follows the book's propensity-score covariate-adjustment examples. First, include the estimated propensity score as a continuous covariate in the outcome model. Then represent the score by quintiles. In both models the effect modifier is previous DMT efficacy; the measured adjustment covariates are gender and prior relapse count. Age is not included.
+This practical compares three ways to use propensity scores to form inverse-probability-of-treatment weights (IPTW) targeting DMF-treated patients (ATT). Weighted logistic models estimate the DMF-versus-TERI association within each previous-efficacy group.
 
-**Outcome:** `y = 1` means at least one relapse occurred during the first year after treatment administration; `y = 0` means no relapse occurred during that year.
+# Learning objectives
+
+- Construct ATT weights using a common propensity-score model, subgroup-specific models, and subgroup balancing.
+- Explain why modifier-by-confounder interactions may be needed in propensity-score models.
+- Estimate and compare efficacy-specific treatment ORs from weighted logistic models.
+
+In each results table, `p` tests whether the subgroup OR equals 1; it does not test whether the Low- and High-efficacy ORs differ.
 
 # 0. Load packages and data
 
 ```{r}
 #| eval: false
+library(WeightIt)
+library(survey)
 library(interactions)
 
 data_file <- if (file.exists("data/chapter8_effect_modification_data.rds")) {
@@ -32,86 +40,155 @@ data_file <- if (file.exists("data/chapter8_effect_modification_data.rds")) {
 }
 dat <- readRDS(data_file)
 dat$treatment <- relevel(dat$treatment, ref = "TERI")
+
+or_from_slopes <- function(slope_object) {
+  out <- slope_object$slopes
+  data.frame(
+    prevDMTefficacy = out$`Value of prevDMTefficacy`,
+    OR = exp(out$`Est.`),
+    OR_low = exp(out$`2.5%`),
+    OR_high = exp(out$`97.5%`),
+    p = out$p
+  )
+}
 ```
 
-# 1. Adjust for the continuous propensity score
+# 1. Common model
+
+When estimating treatment effect modification with IPTW, relevant modifier-confounder interactions should be included in the treatment-assignment model (Antonia Mary Marsden et al., “The impact of moderator by confounder interactions in the assessment of treatment effect modification: a simulation study,” *BMC Medical Research Methodology* 22, no. 1 (2022), pp. 1–11, [doi:10.1186/s12874-022-01519-7](https://doi.org/10.1186/s12874-022-01519-7)). Accordingly, this pooled propensity-score model includes previous efficacy and its interactions with gender and prior relapse count. The weighted outcome model estimates the subgroup treatment ORs.
 
 ```{r}
 #| eval: false
-# Step 1: Estimate the propensity score from gender and prior relapse count.
-ps_fit <- stats::glm(
+# Step 1: Estimate propensity scores with efficacy-by-confounder interactions.
+# ATT weights target the patients who received DMF.
+w_common <- weightit(
+  treatment ~ prevDMTefficacy * (gender + prerelapseNum),
+  data = dat,
+  method = "ps",
+  estimand = "ATT",
+  focal = "DMF"
+)
+
+# Step 2: Store the ATT weights in a survey design for weighted regression.
+# ~1 means there are no additional cluster or stratum variables.
+design_common <- svydesign(~1, weights = w_common$weights, data = dat)
+
+# Step 3: Fit a weighted outcome model with efficacy-specific treatment effects.
+fit_common <- svyglm(
+  y ~ treatment * prevDMTefficacy + age_c,
+  design = design_common,
+  family = quasibinomial("logit")
+)
+
+# Step 4: Estimate the DMF-versus-TERI OR for each efficacy group.
+common_slopes <- interactions::sim_slopes(
+  fit_common,
+  pred = "treatment",
+  modx = "prevDMTefficacy",
+  confint = TRUE,
+  johnson_neyman = FALSE,
+  data = dat
+)
+or_from_slopes(common_slopes)
+```
+
+# 2. Separate models
+
+Estimate a separate propensity score within each efficacy group, allowing confounder-treatment relationships to differ by group. Marsden et al. found in simulations that subgroup-specific models and models with all relevant modifier-confounder interactions improved accuracy and precision compared with models including only one such interaction. Trim the weights, then fit a weighted logistic model in each group.
+
+```{r}
+#| eval: false
+# Step 1: Estimate an ATT propensity score separately in the High-efficacy group.
+w_high <- weightit(
   treatment ~ gender + prerelapseNum,
-  family = stats::binomial(),
-  data = dat
+  data = subset(dat, prevDMTefficacy == "High"),
+  method = "ps", estimand = "ATT", focal = "DMF"
 )
-# Step 2: Save each patient's estimated propensity score.
-dat$ps <- stats::predict(ps_fit, type = "response")
+# Step 2: Apply the trimming rule used in the book's example.
+weight_high <- WeightIt::trim(w_high$weights, at = 1, lower = TRUE)
 
-# Step 3: Adjust for the score and measured covariates in the outcome model.
-fit_ps_continuous <- stats::glm(
-  y ~ treatment * prevDMTefficacy + gender + prerelapseNum + ps,
-  family = stats::binomial("logit"),
-  data = dat
+# Repeat the score estimation and trimming for the Low-efficacy group.
+w_low <- weightit(
+  treatment ~ gender + prerelapseNum,
+  data = subset(dat, prevDMTefficacy == "Low"),
+  method = "ps", estimand = "ATT", focal = "DMF"
 )
+weight_low <- WeightIt::trim(w_low$weights, at = 1, lower = TRUE)
 
-# Step 4: Estimate the treatment association separately by previous-efficacy group.
-interactions::sim_slopes(
-  fit_ps_continuous,
-  pred = "treatment",
-  modx = "prevDMTefficacy",
-  confint = TRUE,
-  robust = "HC3",
-  johnson_neyman = FALSE,
-  data = dat
+# Step 3: Build the High-efficacy survey design and fit its weighted model.
+design_high <- svydesign(
+  ~1, weights = weight_high,
+  data = subset(dat, prevDMTefficacy == "High")
 )
+fit_high <- svyglm(y ~ treatment + age_c, design = design_high,
+                   family = binomial("logit"))
+
+# Step 4: Repeat the survey design and outcome model for the Low-efficacy group.
+design_low <- svydesign(
+  ~1, weights = weight_low,
+  data = subset(dat, prevDMTefficacy == "Low")
+)
+fit_low <- svyglm(y ~ treatment + age_c, design = design_low,
+                  family = binomial("logit"))
+
+or_from_fit <- function(model, group) {
+  b <- coef(model)["treatmentDMF"]
+  ci <- confint(model)["treatmentDMF", ]
+  p <- summary(model)$coefficients["treatmentDMF", "Pr(>|t|)"]
+  data.frame(
+    prevDMTefficacy = group,
+    OR = exp(unname(b)),
+    OR_low = exp(ci[1]),
+    OR_high = exp(ci[2]),
+    p = unname(p)
+  )
+}
+dplyr::bind_rows(or_from_fit(fit_low, "Low"), or_from_fit(fit_high, "High"))
 ```
 
-# 2. Adjust for propensity-score quintiles
+# 3. Weights from the subgroup-balancing propensity scores
 
-The code aims to divide the score distribution into five groups. Tied score values at quantile cut points may reduce the number of distinct groups.
+Unlike the first two approaches, this method starts with one pooled propensity-score model containing only the confounder and modifier main effects. `sbps()` then adjusts the ATT weights to improve balance within efficacy groups. Thus, subgroup balance is addressed by changing the weights, rather than by adding interactions or fitting separate scores.
 
 ```{r}
 #| eval: false
-# Step 1: Find cut points that divide the estimated score into five groups.
-ps_breaks <- unique(stats::quantile(
-  dat$ps,
-  probs = seq(0, 1, by = 0.2),
-  na.rm = TRUE
-))
-# Step 2: Assign each patient to a propensity-score quintile.
-dat$ps_quintile <- cut(
-  dat$ps,
-  breaks = ps_breaks,
-  labels = seq_len(length(ps_breaks) - 1),
-  include.lowest = TRUE
+# Step 1: Estimate one pooled ATT propensity score as the starting model.
+w_start <- weightit(
+  treatment ~ gender + prerelapseNum + prevDMTefficacy,
+  data = dat,
+  method = "ps",
+  estimand = "ATT",
+  focal = "DMF"
 )
-dat$ps_quintile <- factor(dat$ps_quintile)
+# Step 2: Adapt the pooled weights to balance within previous-efficacy groups.
+w_sb <- sbps(w_start, moderator = "prevDMTefficacy", data = dat)
 
-# Step 3: Allow treatment effects to vary by score quintile and previous-efficacy group.
-# As requested, gender and prior relapse count are not separate terms here.
-fit_ps_quintile <- stats::glm(
-  y ~ treatment * ps_quintile * prevDMTefficacy,
-  family = stats::binomial("logit"),
-  data = dat
+# Step 3: Carry the subgroup-balancing ATT weights into the survey design.
+design_sb <- svydesign(~1, weights = w_sb$weights, data = dat)
+# Step 4: Estimate efficacy-specific treatment effects in the weighted outcome model.
+fit_sb <- svyglm(
+  y ~ treatment * prevDMTefficacy + age_c,
+  design = design_sb,
+  family = quasibinomial("logit")
 )
 
-# Step 4: Estimate treatment ORs for each efficacy-group and quintile combination.
-interactions::sim_slopes(
-  fit_ps_quintile,
+# Step 5: Calculate the treatment OR in each previous-efficacy group.
+sb_slopes <- interactions::sim_slopes(
+  fit_sb,
   pred = "treatment",
   modx = "prevDMTefficacy",
-  mod2 = "ps_quintile",
   confint = TRUE,
-  robust = "HC3",
   johnson_neyman = FALSE,
   data = dat
 )
+or_from_slopes(sb_slopes)
 ```
 
 ## Questions for discussion
 
-1. How does the continuous-score model represent the propensity score in the outcome regression?
-2. How do the treatment odds ratios compare between low and high previous-efficacy groups?
-3. Does allowing the treatment association to vary by propensity-score quintile change the interpretation?
-4. What are the limitations of categorizing the score into quintiles?
-5. Why do these propensity-score covariate-adjustment models not create weighted balance diagnostics?
+1. How does the common propensity-score model allow treatment assignment to vary across previous-efficacy groups?
+2. What changes when a separate score model is estimated within each group?
+3. Why are the weights trimmed in the separate-model approach?
+4. What does the subgroup-balancing propensity-score procedure change about the weights?
+5. Compare the estimated efficacy-specific DMF-versus-TERI odds ratios across the three approaches. Are differences between estimates formal evidence of effect modification?
+6. What population does the ATT target describe in each approach?

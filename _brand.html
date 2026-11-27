@@ -243,11 +243,15 @@
 
       const isNestedPractical = /\/Chapter10\/Practicals\//.test(window.location.pathname);
       const isChapter7Practical = /\/Chapter_7\//.test(window.location.pathname);
-      // Chapter 3 pages are one folder below the site root; Chapter 10
-      // practicals are two folders below it. Keep the root homepage path intact.
+      const isChapter8Practical = /\/Chapter_8\//.test(window.location.pathname);
+      const isChapter8ProjectPreview = /\/Chapter_8\/_site\//.test(window.location.pathname);
+      // Chapter 7 and Chapter 8 pages are one folder below the site root;
+      // Chapter 10 practicals are two folders below it.
       logoImage.src = isNestedPractical
         ? '../../sdas_large.png'
-        : isChapter7Practical
+        : isChapter8ProjectPreview
+          ? 'sdas_large.png'
+          : (isChapter7Practical || isChapter8Practical)
           ? '../sdas_large.png'
           : 'sdas_large.png';
 

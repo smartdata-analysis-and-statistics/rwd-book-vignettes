@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="420" viewBox="0 0 900 420" role="img" aria-labelledby="title desc">
+<title id="title">Effect modification in the TERI versus DMF example</title>
+<desc id="desc">Treatment T points to relapse Y. Previous DMT efficacy M is connected to the treatment effect by a dashed modifier link, not a causal arrow.</desc>
+<defs><marker id="arrow" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L12,5 L0,10 z" fill="#48525b"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M300,165 L600,165" fill="none" stroke="#48525b" stroke-width="3" marker-end="url(#arrow)"/>
+<path d="M450,285 L450,165" fill="none" stroke="#9a7d16" stroke-width="3" stroke-dasharray="9 7"/>
+<text x="475" y="245" font-family="Arial, sans-serif" font-size="19" fill="#725b0f">modifies effect</text>
+<rect x="105" y="125" width="195" height="80" rx="16" fill="#ffffff" stroke="#26476b" stroke-width="4"/>
+<text x="202" y="174" text-anchor="middle" font-family="Arial, sans-serif" font-size="31" font-weight="600" fill="#1f2933">T</text>
+<rect x="355" y="285" width="190" height="80" rx="16" fill="#ffffff" stroke="#9a7d16" stroke-width="4"/>
+<text x="450" y="334" text-anchor="middle" font-family="Arial, sans-serif" font-size="31" font-weight="600" fill="#1f2933">M</text>
+<rect x="600" y="125" width="195" height="80" rx="16" fill="#ffffff" stroke="#4f8c16" stroke-width="4"/>
+<text x="697" y="174" text-anchor="middle" font-family="Arial, sans-serif" font-size="31" font-weight="600" fill="#1f2933">Y</text>
+<line x1="45" y1="390" x2="855" y2="390" stroke="#e5e7eb" stroke-width="2"/>
+<text x="90" y="415" font-family="Arial, sans-serif" font-size="16" fill="#374151">T = treatment (TERI vs DMF)</text>
+<text x="365" y="415" font-family="Arial, sans-serif" font-size="16" fill="#374151">M = previous DMT efficacy (Low vs High)</text>
+<text x="735" y="415" font-family="Arial, sans-serif" font-size="16" fill="#374151">Y = any relapse</text>
+</svg>

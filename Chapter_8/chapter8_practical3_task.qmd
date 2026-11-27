@@ -1,6 +1,6 @@
 ---
-title: "Practical 3: Propensity-score matching"
-subtitle: "Comparing matching designs for subgroup effects"
+title: "Practical 3: Covariate adjustment"
+subtitle: "Interaction and effect modification by previous DMT efficacy"
 format:
   html:
     theme: cosmo
@@ -15,205 +15,154 @@ execute:
   message: false
 ---
 
-This practical compares three full-matching designs for the DMF-versus-TERI effect on binary relapse status within previous-efficacy groups. Each design uses weighted logistic outcome models and reports subgroup odds ratios with uncertainty clustered by matched set.
+In Practicals 3–7, we focus on approaches for estimating whether the DMF-versus-TERI effect differs between previous-efficacy groups. Practical 3 focuses on covariate adjustment. One approach is to fit a regression model with an interaction term between treatment and the effect modifier while adjusting for confounders; another is to fit adjusted models separately within each modifier group and standardize the predicted outcomes. Here, we use a logistic regression model with a treatment-by-efficacy interaction, adjust for gender, prior relapse count, and age, and report the subgroup-specific treatment ORs.
 
 **Outcome definition:** `y = 1` means the patient had at least one relapse during the first year after treatment administration; `y = 0` means no relapse occurred in that year.
 
-In this generated cohort, previous DMT efficacy modifies the treatment effect. Models adjust for gender and prior relapse count, the treatment-outcome confounders in the data-generating DAG. Age predicts previous efficacy but does not cause treatment or relapse and is not required in the confounder adjustment set.
+# Learning objectives
 
-## Roadmap
+- Fit a covariate-adjusted logistic model with a treatment-by-efficacy interaction.
+- Derive the DMF-versus-TERI OR for each efficacy group from the fitted coefficients.
+- Interpret the interaction coefficient on the log-odds scale and distinguish it from additive interaction on the risk scale.
 
-| Approach | Design choice | Question it answers |
-| -------- | ------------- | ------------------- |
-| Stratification with exact matching | Estimate scores and match separately within each previous-efficacy group | How does matching within each subgroup perform? |
-| Joint, no exact matching | Estimate one score for the full cohort and allow cross-group matches | What changes when matching is pooled? |
-| Joint with exact matching | Use one score, but match only within the same efficacy group | Does a hard subgroup restriction improve comparability? |
-
-# 0. Load packages and data
+# 0. Load the cohort
 
 ```{r}
 #| eval: false
-library(dplyr)
-library(MatchIt)
-library(jtools)
-library(interactions)
-
-data_file <- if (file.exists("data/chapter8_effect_modification_data.rds")) {
-  "data/chapter8_effect_modification_data.rds"
-} else {
-  "Chapter_8/data/chapter8_effect_modification_data.rds"
-}
-dat <- readRDS(data_file)
+dat <- readRDS("data/chapter8_effect_modification_data.rds")
 dat$treatment <- relevel(dat$treatment, ref = "TERI")
+table(dat$prevDMTefficacy, dat$treatment)
 ```
 
-# 1. Stratification with exact matching within subgroups
+# 1. Interaction model
 
-Estimate propensity scores from gender and prior relapse count separately within each efficacy group, then full match. Fit a weighted logistic model in each matched group, adjusting for gender and prior-relapse count. The code reports exponentiated treatment coefficients with HC1 uncertainty clustered by matched set. Balance summaries are not printed in this simplified version, so check balance before interpreting the estimates.
+Effect modification can be estimated with a regression model that includes an interaction between treatment and the modifier. For this binary outcome, logistic regression models relapse odds and gives conditional odds ratios (ORs); the treatment-by-efficacy coefficient tests interaction on the log-odds scale. We use this model because it accommodates a binary outcome and provides subgroup ORs.
+
+Adjust for gender and prior relapse count because they confound the treatment-relapse relationship. In this example, age also causes both previous efficacy and relapse, so adjust for it when interpreting the joint `M`-and-treatment relationship. Age is prognostic and may contribute to precision, although improved precision is not guaranteed in logistic regression; adjustment can also change the conditional OR estimand ([Zawadzki et al., 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10201752/)). Previous efficacy occurs before current treatment, so this example does not posit a `T → M` relationship.
 
 ```{r}
 #| eval: false
-# Step 1: Estimate a separate propensity score and full-matching design
-fit_ps1_low <- matchit(treatment ~ gender + prerelapseNum,
-                     data = subset(dat, prevDMTefficacy == "Low"),
-                     method = "full", distance = "glm", link = "logit", estimand = "ATT")
-fit_ps1_high <- matchit(treatment ~ gender + prerelapseNum,
-                      data = subset(dat, prevDMTefficacy == "High"),
-                      method = "full", distance = "glm", link = "logit", estimand = "ATT")
+fit_em <- glm(
+  y ~ treatment * prevDMTefficacy + gender + prerelapseNum + age_c,
+  family = binomial(), data = dat
+)
+summary(fit_em)$coefficients
+exp(cbind(OR = coef(fit_em), confint.default(fit_em)))
+```
 
-# Step 2: Extract the matched samples and label sets uniquely across strata.
-matched_1_low <- match.data(fit_ps1_low)
-matched_1_high <- match.data(fit_ps1_high)
+The practical focuses on effect modification: whether the DMF-versus-TERI effect differs across previous-efficacy groups. The same fitted model can also support an interaction analysis because it includes the product term and adjusts for the specified confounders of treatment and previous efficacy with relapse.
 
-# Step 3: Fit a weighted logistic outcome model separately in each matched group.
-fit_1_low <- glm(y ~ treatment + gender + prerelapseNum,
-                 family = binomial(), weights = weights, data = matched_1_low)
-fit_1_high <- glm(y ~ treatment + gender + prerelapseNum,
-                  family = binomial(), weights = weights, data = matched_1_high)
+## 1.1. Effect modification report
 
-# Step 4: Report HC1 robust confidence intervals with clustering by matched set.
-sum_1_low <- jtools::summ(fit_1_low, robust = "HC1", cluster = "subclass",
-                          confint = TRUE, exp = TRUE)
-sum_1_high <- jtools::summ(fit_1_high, robust = "HC1", cluster = "subclass",
-                           confint = TRUE, exp = TRUE)
+Report the DMF-versus-TERI OR separately in Low- and High-efficacy groups. In logistic regression these are conditional ORs. Use the coefficients from `fit_em` to calculate each subgroup OR directly.
 
-# Step 5: Collect the treatment ORs and confidence intervals for comparison.
-coef_1_low <- sum_1_low$coeftable["treatmentDMF", ]
-coef_1_high <- sum_1_high$coeftable["treatmentDMF", ]
+```{r}
+#| eval: false
+b <- coef(fit_em)
+vc <- vcov(fit_em)
+log_or_low <- b["treatmentDMF"]
+se_low <- sqrt(vc["treatmentDMF", "treatmentDMF"])
+log_or_high <- b["treatmentDMF"] + b["treatmentDMF:prevDMTefficacyHigh"]
+se_high <- sqrt(
+  vc["treatmentDMF", "treatmentDMF"] +
+    vc["treatmentDMF:prevDMTefficacyHigh", "treatmentDMF:prevDMTefficacyHigh"] +
+    2 * vc["treatmentDMF", "treatmentDMF:prevDMTefficacyHigh"]
+)
+data.frame(
+  prevDMTefficacy = c("Low", "High"),
+  OR = exp(c(log_or_low, log_or_high)),
+  OR_low = exp(c(log_or_low - 1.96 * se_low, log_or_high - 1.96 * se_high)),
+  OR_high = exp(c(log_or_low + 1.96 * se_low, log_or_high + 1.96 * se_high)),
+  p = 2 * pnorm(-abs(c(log_or_low / se_low, log_or_high / se_high)))
+)
+```
 
-results_1 <- dplyr::bind_rows(
+For Low efficacy (`M = 0`), the interaction term is zero, so the treatment OR is `exp(β_T)`. For High efficacy (`M = 1`), the treatment and interaction coefficients both contribute, so the OR is `exp(β_T + β_TM)`. In the table, `p` tests whether each subgroup OR equals 1; it does not test whether the subgroup ORs differ.
+
+**Task:** Report the adjusted DMF-versus-TERI OR in each efficacy group and state which scale the estimates use.
+
+## 1.2. Interaction scenario
+
+Use the same model to summarize the joint ORs, stratum-specific treatment ORs, multiplicative interaction, and OR-based RERI. This interaction analysis treats treatment and previous efficacy as the two exposures of interest. Here, gender and prior relapse count confound treatment and relapse, while age confounds previous efficacy and relapse.
+
+```{r}
+#| eval: false
+library(interactionR)
+em.object <- interactionR::interactionR(
+  fit_em,
+  exposure_names = c("prevDMTefficacy", "treatment"),
+  ci.type = "mover", ci.level = 0.95,
+  em = TRUE, recode = FALSE
+)
+em.object$dframe
+```
+
+**Task:** Interpret the joint ORs, multiplicative interaction measure, and OR-based RERI. Explain why an OR-based RERI is not an additive interaction measure on the risk scale.
+
+# 2. Stratification
+
+This approach estimates the outcome model within levels of the modifier. We can fit separate efficacy-specific models, or fit one pooled model with interaction terms that allow treatment effects to differ across efficacy groups.
+
+## 2.1. Efficacy-specific models
+
+Fit separate adjusted logistic regressions in the Low- and High-efficacy groups. Each treatment coefficient gives the conditional treatment OR for that group. These fits are an alternative way to estimate subgroup-specific effects; comparing their p-values is not a test that the effects differ.
+
+```{r}
+#| eval: false
+fit_low <- glm(
+  y ~ treatment + gender + prerelapseNum + age_c,
+  family = binomial(link = "logit"),
+  data = subset(dat, prevDMTefficacy == "Low")
+)
+fit_high <- glm(
+  y ~ treatment + gender + prerelapseNum + age_c,
+  family = binomial(link = "logit"),
+  data = subset(dat, prevDMTefficacy == "High")
+)
+or_from_model <- function(model, group) {
+  b <- coef(model)["treatmentDMF"]
+  ci <- confint.default(model)["treatmentDMF", ]
   data.frame(
-    modifier_level = "Low",
-    OR = unname(coef_1_low[["exp(Est.)"]]),
-    conf.low = unname(coef_1_low[["2.5%"]]),
-    conf.high = unname(coef_1_low[["97.5%"]]),
-    p.value = unname(coef_1_low[["p"]])
-  ),
-  data.frame(
-    modifier_level = "High",
-    OR = unname(coef_1_high[["exp(Est.)"]]),
-    conf.low = unname(coef_1_high[["2.5%"]]),
-    conf.high = unname(coef_1_high[["97.5%"]]),
-    p.value = unname(coef_1_high[["p"]])
+    prevDMTefficacy = group,
+    OR = exp(b), OR_low = exp(ci[1]), OR_high = exp(ci[2]),
+    p = summary(model)$coefficients["treatmentDMF", "Pr(>|z|)"]
   )
+}
+dplyr::bind_rows(
+  or_from_model(fit_low, "Low"),
+  or_from_model(fit_high, "High")
 )
-results_1
 ```
 
-**Questions:** What does estimating scores separately guarantee? What still needs checking after matching? How does full matching differ from 1:1 matching?
+## 2.2. Pooled model
 
-# 2. Joint approach without exact matching
-
-Estimate one propensity score using gender, prior relapse count, and previous DMT efficacy, then full match without an exact efficacy restriction. Matched sets may include patients from different efficacy groups. The weighted outcome model includes treatment-by-efficacy and adjusts for gender and prior-relapse count. Use `sim_slopes()` to estimate the treatment OR within each efficacy group, with matched-set-clustered HC1 uncertainty.
+Use one pooled model with treatment-by-efficacy and treatment-by-confounder terms. This allows the treatment association to vary by efficacy, gender, and prior relapse count. `emmeans` below compares treatments within each efficacy group at Female and zero prior relapses; these are conditional ORs for that covariate profile.
 
 ```{r}
 #| eval: false
-# Step 1: Estimate one propensity score in the full cohort.
-fit_ps2 <- matchit(treatment ~ gender + prerelapseNum + prevDMTefficacy,
-                 data = dat,
-                 method = "full", 
-                 distance = "glm",
-                 link = "logit")
-
-# Step 2: Extract the matched sample. No exact subgroup restriction is used.
-matched_2 <- match.data(fit_ps2)
-
-# Step 3: Fit the model
-fit_2 <- glm(y ~ treatment * prevDMTefficacy + gender + prerelapseNum, 
-             data = matched_2, 
-             weights = weights,
-             family = binomial("logit"))
-                                   
-fit_2res <- interactions::sim_slopes(fit_2 , 
-                                      pred = treatment, 
-                                      modx = prevDMTefficacy,
-                                      robust = "HC1", 
-                                      cluster = "subclass",
-                                      johnson_neyman = FALSE, 
-                                      confint = TRUE,
-                                      data = matched_2)
-
-# Step 4: Exponentiate estimates and confidence intervals
-results_2 <- fit_2res$slopes
-results_2$Est. <- exp(results_2$Est.)
-results_2$'2.5%' <- exp(results_2$'2.5%')
-results_2$'97.5%' <- exp(results_2$'97.5%')
-results_2 <- dplyr::transmute(
-  results_2,
-  modifier_level = `Value of prevDMTefficacy`,
-  OR = Est.,
-  conf.low = `2.5%`,
-  conf.high = `97.5%`,
-  p.value = p
+fit_all <- glm(
+  y ~ prevDMTefficacy * (treatment + gender + prerelapseNum + age_c),
+  family = binomial(link = "logit"), data = dat
 )
-
-results_2
-```
-
-**Questions:** Why include the modifier in the pooled score? How can a matched set contain patients from different efficacy groups while the outcome model still estimates subgroup effects?
-
-# 3. Joint approach with exact matching
-
-Estimate one propensity score using gender and prior relapse count, then full match exactly within previous-efficacy groups. The weighted outcome model includes treatment-by-efficacy and adjusts for gender and prior-relapse count. Estimate subgroup ORs with HC1 uncertainty clustered by matched set.
-
-```{r}
-#| eval: false
-# Step 1: Estimate the pooled propensity score and require exact efficacy matches.
-fit_ps3 <- matchit(treatment ~ gender + prerelapseNum,
-                 data = dat, 
-                 method = "full",
-                 distance = "glm",
-                 link = "logit",
-                 exact = ~ prevDMTefficacy)
-
-# Step 2: Extract the matched sample.
-matched_3 <- match.data(fit_ps3)
-
-# Step 3: Fit the model.
-fit_3 <- glm(y ~ treatment * prevDMTefficacy + gender + prerelapseNum, 
-            data = matched_3,
-            weights = weights,
-            family = binomial("logit"))
-fit_3res <- interactions::sim_slopes(fit_3, 
-                                     pred = treatment, 
-                                     modx = prevDMTefficacy, # effect modifier
-                                     robust = "HC1", 
-                                     cluster = "subclass",
-                                     johnson_neyman = FALSE, 
-                                     confint = TRUE,
-                                     data = matched_3)
-
-# Step 4: Exponentiate estimates and confidence intervals
-results_3 <- fit_3res$slopes
-results_3$Est. <- exp(results_3$Est.)
-results_3$'2.5%' <- exp(results_3$'2.5%')
-results_3$'97.5%' <- exp(results_3$'97.5%')
-results_3 <- dplyr::transmute(
-  results_3,
-  modifier_level = `Value of prevDMTefficacy`,
-  OR = Est.,
-  conf.low = `2.5%`,
-  conf.high = `97.5%`,
-  p.value = p
+emm_all <- emmeans(
+  fit_all, ~ treatment | prevDMTefficacy,
+  at = list(gender = "Female", prerelapseNum = 0)
 )
-
-results_3
+or_all <- contrast(emm_all, method = "revpairwise", adjust = "none")
+or_all_table <- as.data.frame(summary(or_all, type = "response", infer = c(TRUE, TRUE)))
+dplyr::transmute(
+  or_all_table,
+  prevDMTefficacy,
+  OR = odds.ratio,
+  OR_low = asymp.LCL,
+  OR_high = asymp.UCL,
+  p = p.value
+)
 ```
 
-**Questions:** What does exact matching guarantee? Can it reduce overlap or change which treated patients contribute to the ATT?
+## Questions for discussion
 
-# 4. Compare the designs
-
-```{r}
-#| eval: false
-# Step 1: Combine subgroup estimates from the three matching designs.
-comparison <- dplyr::bind_rows(
-  dplyr::mutate(results_1, approach = "1. Stratified + exact"),
-  dplyr::mutate(results_2, approach = "2. Joint, no exact"),
-  dplyr::mutate(results_3, approach = "3. Joint + exact")
-) %>% dplyr::select(approach, modifier_level, OR, conf.low, conf.high, p.value)
-comparison
-```
-
-
-Compare the subgroup ORs and their uncertainty across the three designs. Differences can reflect balance, overlap, or a changed target population; the most favorable point estimate does not identify the best design. Measured balance does not rule out unmeasured confounding.
+1. What is the difference between the interaction coefficient and the subgroup-specific treatment effects?
+2. Why are gender, prior relapse count, and age included in the outcome models? Which variables confound treatment and relapse, and which confounds previous efficacy and relapse?
+3. What does a difference between subgroup ORs tell us, and what does it not tell us about absolute risks?
+4. Why is an OR-based RERI not a risk-scale additive interaction measure?

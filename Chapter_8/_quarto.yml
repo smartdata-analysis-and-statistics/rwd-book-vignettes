@@ -1,0 +1,81 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+    - chapter8_practical1_task.qmd
+    - chapter8_practical1_solution.qmd
+    - chapter8_practical2_task.qmd
+    - chapter8_practical2_solution.qmd
+    - chapter8_practical3_task.qmd
+    - chapter8_practical3_solution.qmd
+    - chapter8_practical4_task.qmd
+    - chapter8_practical4_solution.qmd
+    - chapter8_practical5_task.qmd
+    - chapter8_practical5_solution.qmd
+    - chapter8_practical6_task.qmd
+    - chapter8_practical6_solution.qmd
+    - chapter8_practical7_task.qmd
+    - chapter8_practical7_solution.qmd
+  resources:
+    - data/chapter8_effect_modification_data.rds
+    - figures/*.svg
+    - sdas_large.png
+
+execute:
+  freeze: auto
+
+website:
+  title: "Chapter 8 practicals"
+  site-url: "https://smartdata-analysis-and-statistics.github.io/rwd-book-vignettes/"
+  repo-url: "https://github.com/smartdata-analysis-and-statistics/rwd-book-vignettes"
+  navbar:
+    background: light
+    foreground: dark
+    left:
+      - href: index.qmd
+        text: Overview
+      - text: Practical 1 — Introduction and exploration
+        menu:
+          - href: chapter8_practical1_task.qmd
+            text: Learner task
+          - href: chapter8_practical1_solution.qmd
+            text: Worked solution
+      - text: Practical 2 — Effect modification and interaction
+        menu:
+          - href: chapter8_practical2_task.qmd
+            text: Learner task
+          - href: chapter8_practical2_solution.qmd
+            text: Worked solution
+      - text: Practicals 3–7
+        menu:
+          - href: chapter8_practical3_task.qmd
+            text: Practical 3 task
+          - href: chapter8_practical3_solution.qmd
+            text: Practical 3 solution
+          - href: chapter8_practical4_task.qmd
+            text: Practical 4 task
+          - href: chapter8_practical4_solution.qmd
+            text: Practical 4 solution
+          - href: chapter8_practical5_task.qmd
+            text: Practical 5 task
+          - href: chapter8_practical5_solution.qmd
+            text: Practical 5 solution
+          - href: chapter8_practical6_task.qmd
+            text: Practical 6 task
+          - href: chapter8_practical6_solution.qmd
+            text: Practical 6 solution
+          - href: chapter8_practical7_task.qmd
+            text: Practical 7 task
+          - href: chapter8_practical7_solution.qmd
+            text: Practical 7 solution
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-location: right
+    number-sections: false
+    code-copy: true
+    code-overflow: wrap
+    include-before-body: ../_brand.html

@@ -1,6 +1,6 @@
 ---
-title: "Practical 2: Covariate adjustment"
-subtitle: "Interaction and effect modification by previous DMT efficacy"
+title: "Practical 2: Effect Modification vs Interaction"
+subtitle: "Previous DMT efficacy as a modifier and a model interaction"
 format:
   html:
     theme: cosmo
@@ -15,128 +15,191 @@ execute:
   message: false
 ---
 
-This practical uses the simulated cohort from [Practical 1](chapter8_practical1_task.qmd). Previous DMT efficacy is the effect modifier. Treatment assignment depends on gender and prior relapse count; those same variables affect relapse and are adjusted for in both analyses.
+::: {.callout-note title="How to use this practical"}
+Complete the tasks and discussion questions before opening the [worked solution](chapter8_practical2_solution.qmd). This practical uses the same simulated cohort introduced in [Practical 1](chapter8_practical1_task.qmd).
+:::
 
-**Outcome definition:** `y = 1` means the patient had at least one relapse during the first year after treatment administration; `y = 0` means no relapse occurred in that year.
+The difference between effect modification and interaction described by [Bours (2021)](https://doi.org/10.1016/j.jclinepi.2021.01.022) is primarily causal, not statistical. In both cases, the effect of a variable `T` on an outcome `Y` depends on another variable `M`. What changes is the research question.
 
-# 0. Load the cohort
+# Learning objectives
+
+- Explain the difference between effect modification and interaction.
+- Interpret an additive interaction using a simple risk example.
+- Distinguish effect modification from a statistical interaction term.
+- Explain what a dashed modifier link and dashed model-construction arrows represent.
+- State the scale for an interaction claim and distinguish model terms from causal effects.
+
+# 1. Understand the difference
+
+We use the same example as in the other practicals: DMF versus TERI, previous DMT efficacy (Low or High), and any relapse during the first year. The plot and calculations below compare the observed risks in the four treatment-efficacy groups. Because these are crude risks, they describe the simulated data and do not by themselves estimate causal treatment effects; gender and prior relapse count confound treatment and relapse.
 
 ```{r}
-#| eval: false
-dat <- readRDS("data/chapter8_effect_modification_data.rds")
+#| echo: false
+#| eval: true
+library(ggplot2)
+library(knitr)
+
+data_file <- if (file.exists("data/chapter8_effect_modification_data.rds")) {
+  "data/chapter8_effect_modification_data.rds"
+} else {
+  "Chapter_8/data/chapter8_effect_modification_data.rds"
+}
+dat <- readRDS(data_file)
 dat$treatment <- relevel(dat$treatment, ref = "TERI")
-table(dat$prevDMTefficacy, dat$treatment)
+dat$prevDMTefficacy <- relevel(dat$prevDMTefficacy, ref = "Low")
+
+cell_risk <- function(treatment_value, efficacy_value) {
+  mean(dat$y[dat$treatment == treatment_value &
+               dat$prevDMTefficacy == efficacy_value], na.rm = TRUE)
+}
+p00 <- cell_risk("TERI", "Low")
+p10 <- cell_risk("DMF", "Low")
+p01 <- cell_risk("TERI", "High")
+p11 <- cell_risk("DMF", "High")
+change_t <- p10 - p00
+change_m <- p01 - p00
+p11_no_interaction <- p00 + change_t + change_m
+interaction_excess <- p11 - p11_no_interaction
+risk_no_interaction_display <- round(100 * p11_no_interaction, 1)
+risk_joint_display <- round(100 * p11, 1)
+interaction_excess_display <- risk_joint_display - risk_no_interaction_display
+
+bar_y <- c("TERI, Low" = 4, "DMF, Low" = 3, "TERI, High" = 2, "DMF, High" = 1)
+plot_data <- data.frame(
+  condition = c("TERI, Low", "DMF, Low", "TERI, High"),
+  risk = 100 * c(p00, p10, p01),
+  y = unname(bar_y[c("TERI, Low", "DMF, Low", "TERI, High")]),
+  fill = c("#80c42b80", "#26476b80", "#80c42bff")
+)
+dmf_high_parts <- data.frame(
+  xmin = c(0, risk_no_interaction_display),
+  xmax = c(risk_no_interaction_display, risk_joint_display),
+  ymin = c(0.66, 0.66), ymax = c(1.34, 1.34),
+  border = c("black", "white")
+)
+ggplot() +
+  geom_rect(data = plot_data,
+    aes(xmin = 0, xmax = risk, ymin = y - 0.34, ymax = y + 0.34,
+        fill = fill), color = NA) +
+  geom_rect(data = dmf_high_parts,
+    aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
+    fill = "#26476b", color = dmf_high_parts$border, linewidth = 1) +
+  geom_text(data = plot_data,
+    aes(x = risk + 0.25, y = y, label = sprintf("%.1f%%", risk)),
+    hjust = 0, color = "black", size = 4) +
+  geom_text(aes(x = risk_no_interaction_display / 2, y = 1,
+                label = sprintf("No interaction (%.1f%%)",
+                                risk_no_interaction_display)),
+            color = "white", size = 3.7) +
+  geom_text(aes(x = (risk_no_interaction_display + risk_joint_display) / 2, y = 1,
+                label = sprintf("Interaction (%.1f%%)",
+                                interaction_excess_display)),
+            color = "white", size = 3.5) +
+  geom_text(aes(x = risk_joint_display + 0.25, y = 1,
+                label = sprintf("%.1f%%", risk_joint_display)),
+            hjust = 0, color = "#1f2933", size = 4) +
+  scale_fill_identity() +
+  scale_x_continuous(limits = c(0, 19), expand = expansion(mult = c(0, 0))) +
+  scale_y_continuous(breaks = unname(bar_y), labels = names(bar_y),
+                     limits = c(0.5, 4.5)) +
+  labs(x = NULL, y = NULL) +
+  theme_minimal(base_size = 13) +
+  theme(panel.grid = element_blank(), axis.text.x = element_blank(),
+        axis.ticks = element_blank())
 ```
 
-# 1. Covariate adjustment
+The DMF/High bar separates the risk expected from adding the TERI/Low baseline and the two individual risk changes (8.4%) from the additional 5.2% shown in the plot. The value at the end of the bar is the observed DMF/High risk (13.6%).
 
-## 1.1. Interaction scenario
+## 1.1 Effect modification
 
-Here treatment and previous DMT efficacy are treated as two predictors of relapse. Fit the logistic model with both main effects and their product term, adjusting for the treatment-outcome confounders. The product-term coefficient tests interaction on the log-odds (multiplicative odds) scale.
+**Effect modification** means that the effect of a treatment differs across levels of another characteristic. In this example, the exposure is treatment (DMF versus TERI), and we want to know whether the effect of DMF on relapse risk differs according to the patient's previous DMT efficacy (Low or High).
 
-```{r}
-#| eval: false
-fit_interaction <- glm(
-  y ~ treatment * prevDMTefficacy + gender + prerelapseNum,
-  family = binomial(), data = dat
-)
-summary(fit_interaction)
-exp(cbind(OR = coef(fit_interaction), confint.default(fit_interaction)))
+The DAG below shows one exposure, treatment `T`, with previous DMT efficacy `M` as a possible modifier of the `T → Y` relationship. The dashed link marks the subgroup question; it is not a causal arrow from `M` to relapse `Y`. We do not need to establish that previous efficacy causes relapse to compare treatment effects across its groups. However, a causal interpretation of the treatment effects still requires appropriate control of treatment-outcome confounding.
 
-```
+![Simplified effect-modification diagram: T points to Y and M is linked by a dashed modifier line to the T-to-Y relationship. Labels identify T as TERI versus DMF, M as previous DMT efficacy Low versus High, and Y as any relapse in the first year.](figures/chapter8_practical2_effect_modification_simple.svg){width=90%}
 
-**Tasks:** Report the treatment-by-efficacy coefficient and its confidence interval. Interpret its exponent as a ratio of treatment odds ratios across efficacy groups.
+The question is: **Does DMF's effect on relapse differ between the previous-efficacy groups on the additive risk scale?** In particular, does DMF reduce relapse risk more in one group than in the other? The table shows the crude relapse risk under each treatment and the DMF risk difference in each efficacy group:
 
-## 1.2. Effect modification scenario
+| Relapse risk / treatment effect | Previous efficacy: Low | Previous efficacy: High |
+|---|---:|---:|
+| TERI | `r sprintf("%.2f%%", 100 * p00)` | `r sprintf("%.2f%%", 100 * p01)` |
+| DMF | `r sprintf("%.2f%%", 100 * p10)` | `r sprintf("%.2f%%", 100 * p11)` |
+| Effect of DMF (risk difference) | `r sprintf("%+.2f%%", 100 * (p10 - p00))` | `r sprintf("%+.2f%%", 100 * (p11 - p01))` |
 
-Now focus on the treatment effect within each previous-efficacy group. This is a subgroup-effect question: estimate the adjusted DMF-versus-TERI odds ratio in Low and High efficacy. A treatment-by-efficacy term can be used to obtain both subgroup contrasts in one model. The confounder adjustment set remains gender and prior relapse count.
+The risk difference is calculated as DMF risk minus TERI risk; a negative value means a lower observed relapse risk with DMF. In these crude data, the DMF risk difference is more negative in the Low-efficacy group (`r sprintf("%.2f", 100 * (p10 - p00))` percentage points) than in the High-efficacy group (`r sprintf("%+.2f", 100 * (p11 - p01))` percentage points). This suggests effect modification on the additive scale in the observed risks.
 
-```{r}
-#| eval: false
-fit_effect_modification <- glm(
-  y ~ treatment * prevDMTefficacy + gender + prerelapseNum,
-  family = binomial(), data = dat
-)
+## 1.2 Interaction
 
-# Conditional DMF-versus-TERI odds ratio in each efficacy group
-library(emmeans)
-emm <- emmeans(fit_effect_modification, ~ treatment | prevDMTefficacy)
-summary(contrast(emm, method = "revpairwise"),
-        type = "response", infer = c(TRUE, TRUE))
+In the causal sense, **interaction** asks how two exposures jointly affect the same outcome. The two exposures have equal status: the effect of `T` may depend on `M`, and the effect of `M` may also depend on `T`. This is a symmetric question about their joint effects, unlike effect modification, where one exposure is the focus and the other defines subgroups ([Bours, 2021](https://doi.org/10.1016/j.jclinepi.2021.01.022)).
 
-# Standardized risks and risk differences by efficacy group
-standardized_risks <- do.call(rbind, lapply(levels(dat$prevDMTefficacy), function(g) {
-  subgroup <- subset(dat, prevDMTefficacy == g)
-  under_teri <- subgroup
-  under_dmf <- subgroup
-  under_teri$treatment <- factor("TERI", levels = levels(dat$treatment))
-  under_dmf$treatment <- factor("DMF", levels = levels(dat$treatment))
-  risk_teri <- mean(predict(fit_effect_modification, newdata = under_teri,
-                            type = "response"))
-  risk_dmf <- mean(predict(fit_effect_modification, newdata = under_dmf,
-                           type = "response"))
-  data.frame(prevDMTefficacy = g, risk_teri, risk_dmf,
-             risk_difference = risk_dmf - risk_teri)
-}))
-standardized_risks
+In the diagram, treatment `T` (TERI versus DMF) and previous-efficacy group `M` (Low versus High) both point to relapse `Y`. Here, `M` is a patient characteristic, so the four observed groups illustrate the joint comparison rather than two interventions.
 
-# Joint ORs, stratum-specific treatment ORs, multiplicative interaction, and RERI
-library(interactionR)
-interactionR::interactionR(
-  fit_effect_modification,
-  exposure_names = c("prevDMTefficacy", "treatment"),
-  ci.type = "mover", ci.level = 0.95,
-  em = TRUE, recode = FALSE
-)$dframe
-```
+![Simplified interaction diagram: T and M each point to Y. Labels identify T as TERI versus DMF, M as previous DMT efficacy Low versus High, and Y as any relapse in the first year.](figures/chapter8_practical2_interaction_simple.svg){width=90%}
 
-**Tasks:** Report adjusted treatment ORs and standardized risks under each treatment in both efficacy groups. Compare the group-specific risk differences. From the `interactionR` output, report `OR00`, `OR01`, `OR10`, `OR11`, the multiplicative interaction measure, and RERI. Explain what each represents and why the OR-based RERI is not a risk-scale additive interaction. State the effect scale for every comparison; do not infer equal risk differences from a null log-odds product term.
+<p style="color: black;"><strong>Question:</strong> How do previous efficacy and treatment act together? Specifically, how much does the joint effect exceed the sum of the individual effects?</p>
 
-# 2. Stratification
+On the **additive risk scale**, let `R00` be the risk under TERI and Low previous efficacy, `R10` under DMF and Low efficacy, `R01` under TERI and High efficacy, and `R11` under DMF and High efficacy:
 
-## 2.1. Efficacy-specific models
+| Treatment | `M = 0` (Low efficacy) | `M = 1` (High efficacy) |
+|---|---:|---:|
+| `T = 0` (TERI) | `R00 =` `r sprintf("%.2f%%", 100 * p00)` | `R01 =` `r sprintf("%.2f%%", 100 * p01)` |
+| `T = 1` (DMF) | `R10 =` `r sprintf("%.2f%%", 100 * p10)` | `R11 =` `r sprintf("%.2f%%", 100 * p11)` |
 
-Fit separate adjusted logistic regressions in the Low- and High-efficacy groups. Each treatment coefficient gives the conditional treatment OR for that group. These fits are an alternative way to estimate subgroup-specific effects; comparing their p-values is not a test that the effects differ.
+Using `R00` as the reference, the separate and joint risk differences are:
 
-```{r}
-#| eval: false
-fit_low <- glm(
-  y ~ treatment + gender + prerelapseNum,
-  family = binomial(link = "logit"),
-  data = subset(dat, prevDMTefficacy == "Low")
-)
-fit_high <- glm(
-  y ~ treatment + gender + prerelapseNum,
-  family = binomial(link = "logit"),
-  data = subset(dat, prevDMTefficacy == "High")
-)
-exp(cbind(OR = coef(fit_low), confint.default(fit_low)))["treatmentDMF", ]
-exp(cbind(OR = coef(fit_high), confint.default(fit_high)))["treatmentDMF", ]
-```
+$RD_{00} = 0$ (reference)
 
-## 2.2. Interaction model
+$RD_{10} = R_{10} - R_{00} =$ **`r sprintf("%+.2f%%", 100 * (p10 - p00))`**
 
-Use one pooled model with treatment-by-efficacy and treatment-by-confounder terms. This allows the treatment association to vary by efficacy, gender, and prior relapse count. `emmeans` below compares treatments within each efficacy group at Female and zero prior relapses; these are conditional ORs for that covariate profile.
+$RD_{01} = R_{01} - R_{00} =$ **`r sprintf("%+.2f%%", 100 * (p01 - p00))`**
 
-```{r}
-#| eval: false
-fit_all <- glm(
-  y ~ treatment * (prevDMTefficacy + gender + prerelapseNum),
-  family = binomial(link = "logit"), data = dat
-)
-summary(fit_all)
+$RD_{11} = R_{11} - R_{00} =$ **`r sprintf("%+.2f%%", 100 * (p11 - p00))`**
 
-emm_all <- emmeans(
-  fit_all, ~ treatment | prevDMTefficacy,
-  at = list(gender = "Female", prerelapseNum = 0)
-)
-contrast(emm_all, method = "revpairwise", adjust = "none") |>
-  summary(type = "response", infer = c(TRUE, TRUE))
-```
+There is **no additive interaction** when `RD11 = RD10 + RD01`. **Synergism (positive departure):** `RD11 > RD10 + RD01`. **Antagonism (negative departure):** `RD11 < RD10 + RD01` ([discussion of superadditivity and antagonism](https://academic.oup.com/aje/article/192/6/845/7032903)).
+
+Here, `RD11 = `r sprintf("%+.2f%%", 100 * (p11 - p00))`` and `RD10 + RD01 = `r sprintf("%+.2f%%", 100 * (change_t + change_m))``. The observed joint risk (`r sprintf("%.2f%%", 100 * p11)`) exceeds the additive prediction (`r sprintf("%.2f%%", 100 * p11_no_interaction)`) by `r sprintf("%.2f", 100 * interaction_excess)` percentage points. This is an observed superadditive pattern; because `M` is a patient characteristic, it is not evidence of causal synergy between two interventions.
+
+# 2. Effect scale
+
+For comparison, treatment effects can be expressed on two types of scales:
+
+- **Additive scale (absolute differences):** subtract risks to compare effects, for example with a **risk difference (RD)**. This scale is often useful for judging public health impact.
+- **Multiplicative scale (relative ratios):** divide risks or odds to compare relative effects, for example with a **risk ratio (RR)** or **odds ratio (OR)**.
+
+In this example, we compare the observed DMF-versus-TERI effect between efficacy groups using both scales. Let `R_tm` denote the observed relapse risk under treatment `T=t` in group `M=m`. Effect modification is present on the additive scale when `RD_0` differs from `RD_1`, and on the multiplicative scale when `RR_0` differs from `RR_1`.
+
+Here `M=0` (Low) and `M=1` (High) identify patient subgroups. The table uses crude observed risks, so it describes the data rather than establishing causal effect modification.
+
+| Effect scale | `M = 0` (Low efficacy) | `M = 1` (High efficacy) | Contrast across efficacy groups |
+|---|---:|---:|---:|
+| Additive: risk difference | `RD_0 = R10 − R00 = `r sprintf("%+.2f%%", 100 * (p10 - p00))`` | `RD_1 = R11 − R01 = `r sprintf("%+.2f%%", 100 * (p11 - p01))`` | `RD_1 − RD_0 = `r sprintf("%+.2f%%", 100 * interaction_excess)`` |
+| Multiplicative: risk ratio | `RR_0 = R10 / R00 = `r sprintf("%.2f", p10 / p00)`` | `RR_1 = R11 / R01 = `r sprintf("%.2f", p11 / p01)`` | `RR_1 / RR_0 = `r sprintf("%.2f", (p11 / p01) / (p10 / p00))`` |
+
+In this crude example, the risk difference is `r sprintf("%+.2f", 100 * (p10 - p00))` percentage points in Low efficacy and `r sprintf("%+.2f", 100 * (p11 - p01))` percentage points in High efficacy. The risk ratios are `r sprintf("%.2f", p10 / p00)` and `r sprintf("%.2f", p11 / p01)`, respectively. Practical 3 uses adjusted analyses to assess causal treatment effects. Here, effect modification appears on both scales, but in other analyses it may appear on the additive scale and not the multiplicative scale, or vice versa ([Bours, 2021](https://doi.org/10.1016/j.jclinepi.2021.01.022)).
+
+# 3. Read the DAG representations
+
+In observational studies, treatment is not randomly assigned, so the DAG must account for other causes of treatment and relapse. Here, gender and prior relapse count confound the treatment-relapse relationship; age predicts both previous efficacy and relapse. The left panel marks previous efficacy `M` as a possible modifier of the `T` (treatment) to `Y` (relapse) effect. The right panel shows the treatment-by-efficacy product term.
+
+![Two conceptual DAG representations. Both panels show Age causing M (previous DMT efficacy) and Y (any relapse), and Gender and prior relapse count causing both T (treatment) and Y. Left: M is connected to the T-to-Y edge to mark a hypothesized effect modifier. Right: a Treatment × M product-term node is added to the outcome model.](figures/chapter8_practical2_effect_modification_vs_interaction.svg){width=100%}
+
+The outcome model includes age and efficacy main effects and `T × M` on the log-odds scale.
+
+# 4. Compare the concepts
+
+**Task A — Explain each representation.** In the left panel, explain what the dashed connector from previous DMT efficacy to the `T → Y` edge means. In the right panel, explain what the `T × M` node represents and why its dashed arrows are model-construction links rather than ordinary causal arrows.
+
+**Task B — Complete the comparison table.**
+
+| Dimension | Effect modification (`M` = previous DMT efficacy) | Statistical interaction (`T × M`) |
+|---|---|---|
+| Primary focus |  |  |
+| Roles of treatment and `M` |  |  |
+| Confounding |  |  |
+| Causal status of `M` in the output |  |  |
+| Main question and effect scale |  |  |
 
 ## Questions for discussion
 
-1. What is the difference between the interaction coefficient and the subgroup-specific treatment effects?
-2. Why are gender and prior relapse count included in the adjustment set in both scenarios?
-3. How do the treatment ORs and standardized risk differences compare across previous-efficacy groups?
-4. Why is an OR-based RERI not a risk-scale additive interaction measure?
+- Which diagram represents a substantive question about how the treatment effect varies by subgroup? Which represents adding and testing a product term in a model?
+- When is effect-modification analysis useful for targeting a subgroup, such as identifying whether patients with Low or High previous DMT efficacy may benefit more from DMF? When is interaction analysis useful for deciding whether to combine two interventions or understanding how they act together?

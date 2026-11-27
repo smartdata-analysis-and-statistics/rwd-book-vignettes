@@ -1,6 +1,6 @@
 ---
-title: "Practical 6: Propensity-score stratification"
-subtitle: "Marginal mean weighting through stratification (MMWS)"
+title: "Practical 6: Covariate adjustment for the propensity score"
+subtitle: "Continuous and quantile propensity-score adjustment"
 format:
   html:
     theme: cosmo
@@ -15,13 +15,20 @@ execute:
   message: false
 ---
 
-This practical follows the book's propensity-score stratification example. Estimate a propensity score for treatment, divide the cohort into three subclasses, and use the ATT subclass weights in a weighted logistic outcome model. The outcome is any relapse during the first year after treatment administration (`y = 1`); `y = 0` means no relapse during that year.
+Section 8.6.5 presents propensity-score covariate adjustment as an option for relatively small samples. This practical compares a continuous score with score categories.
+
+# Learning objectives
+
+- Estimate efficacy-specific propensity scores and adjust outcome models for the score as a continuous covariate.
+- Create pooled propensity-score quintiles and use them as outcome-model covariates.
+- Compare subgroup ORs and explain the constant-treatment-OR assumption in the quintile model.
+
+In each results table, `p` tests whether the subgroup OR equals 1; it does not test whether the Low- and High-efficacy ORs differ.
 
 # 0. Load packages and data
 
 ```{r}
 #| eval: false
-library(MatchIt)
 library(interactions)
 
 data_file <- if (file.exists("data/chapter8_effect_modification_data.rds")) {
@@ -33,50 +40,115 @@ dat <- readRDS(data_file)
 dat$treatment <- relevel(dat$treatment, ref = "TERI")
 ```
 
-# 1. Estimate the propensity score and form three subclasses
+# 1. Adjust for the continuous propensity score
+
+Estimate the propensity score separately within each efficacy group, then include it as a continuous covariate in that group's logistic outcome model. This lets treatment-assignment patterns differ by efficacy group.
 
 ```{r}
 #| eval: false
-ps_formula <- treatment ~ gender + prerelapseNum + prevDMTefficacy
+# Step 1: Estimate subgroup-specific propensity scores.
+dat_low <- subset(dat, prevDMTefficacy == "Low")
+dat_high <- subset(dat, prevDMTefficacy == "High")
+ps_fit_low <- stats::glm(
+  treatment ~ gender + prerelapseNum,
+  family = stats::binomial(),
+  data = dat_low
+)
+ps_fit_high <- stats::glm(
+  treatment ~ gender + prerelapseNum,
+  family = stats::binomial(),
+  data = dat_high
+)
+dat_low$ps <- stats::predict(ps_fit_low, type = "response")
+dat_high$ps <- stats::predict(ps_fit_high, type = "response")
 
-match_obj <- MatchIt::matchit(
-  ps_formula,
-  data = dat,
-  method = "subclass",
-  subclass = 3,
-  estimand = "ATT",
-  min.n = 10
+# Step 2: Adjust for the score and covariates within each efficacy group.
+fit_low <- stats::glm(
+  y ~ treatment + gender + prerelapseNum + age_c + ps,
+  family = stats::binomial("logit"),
+  data = dat_low
+)
+fit_high <- stats::glm(
+  y ~ treatment + gender + prerelapseNum + age_c + ps,
+  family = stats::binomial("logit"),
+  data = dat_high
 )
 
-data_subclass <- MatchIt::match.data(match_obj)
+# Step 3: Report subgroup treatment ORs with HC3 confidence intervals.
+or_hc3 <- function(model, group) {
+  b <- stats::coef(model)["treatmentDMF"]
+  se <- sqrt(diag(sandwich::vcovHC(model, type = "HC3")))["treatmentDMF"]
+  data.frame(
+    prevDMTefficacy = group,
+    OR = exp(b),
+    OR_low = exp(b - 1.96 * se),
+    OR_high = exp(b + 1.96 * se),
+    p = 2 * stats::pnorm(-abs(b / se))
+  )
+}
+rbind(
+  or_hc3(fit_low, "Low"),
+  or_hc3(fit_high, "High")
+)
 ```
 
-# 2. Fit the subclass-weighted outcome model
+# 2. Adjust for propensity-score quintiles
+
+Estimate a pooled propensity score with efficacy-by-confounder interactions, then divide the score into quintiles. Include quintile as an outcome-model covariate and estimate one DMF-versus-TERI OR in each efficacy group. This assumes the treatment OR is constant across PS quintiles; it does not estimate a separate OR for every quintile.
 
 ```{r}
 #| eval: false
-subclass_fit <- stats::glm(
-  y ~ treatment * prevDMTefficacy,
+# Step 1: Estimate propensity scores using the interaction approach.
+ps_fit_interaction <- stats::glm(
+  treatment ~ prevDMTefficacy * (gender + prerelapseNum),
+  family = stats::binomial(),
+  data = dat
+)
+dat$ps_interaction <- stats::predict(ps_fit_interaction, type = "response")
+
+# Step 2: Divide the pooled score into quintiles.
+ps_breaks <- unique(stats::quantile(
+  dat$ps_interaction,
+  probs = seq(0, 1, by = 0.2),
+  na.rm = TRUE
+))
+dat$psq <- cut(
+  dat$ps_interaction,
+  breaks = ps_breaks,
+  labels = seq_len(length(ps_breaks) - 1),
+  include.lowest = TRUE
+)
+dat$psq <- factor(dat$psq)
+
+# Step 3: Adjust for PS quintile and estimate one treatment OR per efficacy group.
+fit2adjq <- stats::glm(
+  y ~ treatment * prevDMTefficacy + psq + age_c,
   family = stats::binomial("logit"),
-  data = data_subclass,
-  weights = weights
+  data = dat
 )
 
-# Treatment log odds ratios by previous-efficacy group, with HC3 robust intervals
-interactions::sim_slopes(
-  subclass_fit,
+# Step 4: Estimate the subgroup treatment ORs.
+cq.nexp.adj.res <- interactions::sim_slopes(
+  fit2adjq,
   pred = "treatment",
   modx = "prevDMTefficacy",
   confint = TRUE,
   robust = "HC3",
   johnson_neyman = FALSE,
-  data = data_subclass
+  data = dat
 )
+or_by_efficacy <- cq.nexp.adj.res$slopes
+or_by_efficacy$prevDMTefficacy <- or_by_efficacy$`Value of prevDMTefficacy`
+or_by_efficacy$OR <- exp(or_by_efficacy$`Est.`)
+or_by_efficacy$OR_low <- exp(or_by_efficacy$`2.5%`)
+or_by_efficacy$OR_high <- exp(or_by_efficacy$`97.5%`)
+or_by_efficacy[c("prevDMTefficacy", "OR", "OR_low", "OR_high", "p")]
 ```
 
 ## Questions for discussion
 
-1. What does the ATT target mean for this propensity-score subclassification analysis?
-2. How do the three propensity-score subclasses contribute to the weighted comparison?
-3. What is the DMF-versus-TERI odds ratio in each previous-efficacy group?
-4. Do different subgroup estimates alone establish effect modification? What does the treatment-by-efficacy interaction test add?
+1. How does the continuous-score model represent the propensity score in the outcome regression?
+2. How do the treatment odds ratios compare between low and high previous-efficacy groups?
+3. What assumption gives this model one treatment OR per efficacy group rather than one per PS quintile?
+4. What are the limitations of categorizing the score into quintiles?
+5. Why do these propensity-score covariate-adjustment models not create weighted balance diagnostics?

@@ -32,16 +32,19 @@ Work through the practicals in sequence. They use a shared simulated cohort to e
 
 ## Chapter 8: Effect modification in non-randomized studies
 
-These six practicals use a companion multiple-sclerosis cohort to compare subgroup-specific treatment effects. The baseline data-generating process follows Chapter 3, while the treatment effect varies across five baseline Iscore groups so the methods can illustrate heterogeneity.
+These seven practicals use a shared simulated cohort to compare DMF with TERI. The binary outcome `y` indicates whether a patient had any relapse (`1` = yes, `0` = no). Previous DMT efficacy is the treatment-effect modifier. Age predicts previous efficacy and relapse but not current treatment; gender and prior relapse count predict both treatment assignment and relapse.
 
-| Practical | Focus | Task |
-|---|---|---|
-| Introduction and exploration | Describe subgroup sizes, baseline balance, support, and crude outcome patterns. | [Open the practical](Chapter_8/chapter8_practical1_task.html) |
-| Covariate adjustment | Estimate subgroup-specific effects with treatment-by-Iscore outcome regression. | [Open the practical](Chapter_8/chapter8_practical2_task.html) |
-| Propensity-score matching | Match within Iscore groups and assess retention and balance. | [Open the practical](Chapter_8/chapter8_practical3_task.html) |
-| Propensity-score weighting | Estimate subgroup-specific ATT weights and inspect ESS and balance. | [Open the practical](Chapter_8/chapter8_practical4_task.html) |
-| Covariate adjustment for the propensity score | Compare continuous and categorical score adjustment. | [Open the practical](Chapter_8/chapter8_practical5_task.html) |
-| Propensity-score stratification | Estimate treatment effects within score strata. | [Open the practical](Chapter_8/chapter8_practical6_task.html) |
+| Practical | Focus | Task | Worked solution |
+|---|---|---|---|
+| 1. Introduction and exploration | Explore the cohort and DAG; identify previous DMT efficacy as the treatment-effect modifier. | [Open the task](Chapter_8/chapter8_practical1_task.html) | [Open the solution](Chapter_8/chapter8_practical1_solution.html) |
+| 2. Effect Modification vs Interaction | Distinguish subgroup effect modification from causal interaction and compare risk scales. | [Open the task](Chapter_8/chapter8_practical2_task.html) | [Open the solution](Chapter_8/chapter8_practical2_solution.html) |
+| 3. Covariate adjustment | Estimate efficacy-specific treatment ORs from an adjusted interaction model. | [Open the task](Chapter_8/chapter8_practical3_task.html) | [Open the solution](Chapter_8/chapter8_practical3_solution.html) |
+| 4. Propensity-score matching | Compare stratified and joint matching designs for subgroup effects. | [Open the task](Chapter_8/chapter8_practical4_task.html) | [Open the solution](Chapter_8/chapter8_practical4_solution.html) |
+| 5. Propensity-score weighting | Compare common, separate, and subgroup-balancing ATT weights. | [Open the task](Chapter_8/chapter8_practical5_task.html) | [Open the solution](Chapter_8/chapter8_practical5_solution.html) |
+| 6. Covariate adjustment for the propensity score | Compare continuous-score and quintile adjustment. | [Open the task](Chapter_8/chapter8_practical6_task.html) | [Open the solution](Chapter_8/chapter8_practical6_solution.html) |
+| 7. Propensity-score stratification | Form three ATT subclasses and estimate treatment ORs by previous efficacy. | [Open the task](Chapter_8/chapter8_practical7_task.html) | [Open the solution](Chapter_8/chapter8_practical7_solution.html) |
+
+[Open the Chapter 8 practicals index](Chapter_8/index.html) for the shared data description and links to all seven activities.
 
 ## Chapter 10: Missing data
 

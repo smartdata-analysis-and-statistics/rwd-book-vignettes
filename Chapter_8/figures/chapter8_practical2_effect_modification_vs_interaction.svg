@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1320" height="700" viewBox="0 0 1320 700" role="img" aria-labelledby="title desc">
 <title id="title">Two DAG representations: previous DMT efficacy as an effect modifier and a treatment-by-efficacy interaction</title>
-<desc id="desc">The left panel shows age causing previous DMT efficacy and treatment causing relapse. A dashed connector from previous DMT efficacy to the treatment-to-relapse arrow marks a hypothesized effect modifier. The right panel shows an alternative model with efficacy and treatment main effects, plus a Treatment times Efficacy product node pointing to relapse. Gender and prior relapse count affect treatment and relapse in both panels. These are conceptual representations of the data-generating modification scenario.</desc>
+<desc id="desc">Both panels show age causing previous DMT efficacy and any relapse, and gender and prior relapses causing both treatment and relapse. The left panel adds a dashed connector from M to the treatment-to-relapse arrow to mark effect modification. The right panel shows treatment and M main effects plus a Treatment times M product node pointing to relapse. These are conceptual representations of the data-generating modification scenario.</desc>
 <defs>
   <marker id="arrow" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L11,5 L0,10 z" fill="#354451"/></marker>
   <marker id="modelArrow" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L11,5 L0,10 z" fill="#7a5aa6"/></marker>
@@ -19,7 +19,7 @@
 <!-- Left: modifier marks the treatment-to-outcome relationship -->
 <rect x="24" y="58" width="630" height="574" rx="14" fill="#f5f9ef" stroke="#80c42b" stroke-width="2"/>
 <text x="48" y="93" class="panelTitle">A. Effect-modification hypothesis</text>
-<text x="48" y="119" class="body">Previous DMT efficacy is proposed to mark variation in the T → Y effect.</text>
+<text x="48" y="112" class="body">Previous DMT efficacy is proposed to mark variation in the T → Y effect.</text>
 
 <!-- causal arrows -->
 <g fill="none" stroke="#354451" stroke-width="3" marker-end="url(#arrow)">
@@ -29,11 +29,15 @@
   <path d="M142 475 C260 520 385 473 500 387"/><!-- W -> Y -->
   <path d="M355 310 L500 360"/><!-- T -> Y -->
 </g>
+<!-- Age -> Y is drawn above other edges; the white underlay keeps crossings distinct. -->
+<path d="M110 188 C160 128 232 128 300 128 C405 128 475 160 556 330" fill="none" stroke="#f5f9ef" stroke-width="8"/>
+<path d="M110 188 C160 128 232 128 300 128 C405 128 475 160 556 330" fill="none" stroke="#354451" stroke-width="3" marker-end="url(#arrow)"/>
 <!-- nodes -->
 <rect x="60" y="188" width="100" height="56" rx="12" fill="#ffffff" stroke="#737f89" stroke-width="2.5"/>
 <text x="110" y="216" class="node">Age</text>
 <rect x="232" y="150" width="132" height="62" rx="12" fill="#ffffff" stroke="#9a7d16" stroke-width="2.5"/>
-<text x="298" y="181" class="nodeSmall">Previous DMT efficacy (C)</text>
+<text x="298" y="181" class="node">M</text>
+<text x="298" y="234" class="note" text-anchor="middle">Previous DMT efficacy</text>
 <rect x="60" y="438" width="120" height="68" rx="12" fill="#ffffff" stroke="#737f89" stroke-width="2.5"/>
 <text x="120" y="464" class="nodeSmall">Gender +</text><text x="120" y="484" class="nodeSmall">prior relapses</text>
 <rect x="267" y="280" width="94" height="60" rx="12" fill="#ffffff" stroke="#26476b" stroke-width="2.5"/>
@@ -47,13 +51,13 @@
 <path d="M365 205 C425 230 445 295 425 337" fill="none" stroke="#7a5aa6" stroke-width="3" stroke-dasharray="8 6"/>
 <circle cx="425" cy="337" r="6" fill="#7a5aa6"/>
 <text x="393" y="252" class="note" fill="#6f4c91">modifier link</text>
-<text x="48" y="560" class="body">The dashed link marks the edge whose effect may vary by C.</text>
+<text x="48" y="560" class="body">The dashed link marks the edge whose effect may vary by M.</text>
 <text x="48" y="584" class="note">The dashed mark is an effect-modification annotation.</text>
 
 <!-- Right: product-term representation -->
 <rect x="666" y="58" width="630" height="574" rx="14" fill="#f1f5f9" stroke="#26476b" stroke-width="2"/>
 <text x="690" y="93" class="panelTitle">B. Treatment × efficacy interaction model</text>
-<text x="690" y="119" class="body">Add the product term as a node in the model diagram.</text>
+<text x="690" y="112" class="body">Add the product term as a node in the model diagram.</text>
 
 <!-- causal and model-term arrows -->
 <g fill="none" stroke="#354451" stroke-width="3" marker-end="url(#arrow)">
@@ -61,32 +65,36 @@
   <path d="M782 463 C825 440 870 420 909 415"/><!-- W -> T -->
   <path d="M782 475 C900 520 1025 473 1140 387"/><!-- W -> Y -->
   <path d="M1003 418 C1055 423 1092 409 1133 382"/><!-- T -> Y -->
-  <path d="M1006 181 C1085 140 1200 150 1215 240 C1220 280 1215 315 1200 330"/><!-- C -> Y -->
+  <path d="M1006 181 C1040 205 1080 220 1126 245 C1148 265 1170 300 1189 330"/><!-- M -> Y -->
 </g>
 <g fill="none" stroke="#7a5aa6" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#modelArrow)">
-  <path d="M990 212 C1000 231 1015 243 1035 260"/><!-- C -> product -->
+  <path d="M990 212 C1000 231 1015 243 1035 260"/><!-- M -> product -->
   <path d="M986 385 C1000 365 1015 345 1035 330"/><!-- T -> product -->
   <path d="M1115 294 C1128 305 1137 320 1145 330"/><!-- product -> Y -->
 </g>
+<!-- Age -> Y is routed outside the other arrows and nodes in panel B. -->
+<path d="M752 188 C810 128 880 128 950 128 C1060 128 1150 128 1220 128 C1225 185 1225 260 1220 330" fill="none" stroke="#f1f5f9" stroke-width="8"/>
+<path d="M752 188 C810 128 880 128 950 128 C1060 128 1150 128 1220 128 C1225 185 1225 260 1220 330" fill="none" stroke="#354451" stroke-width="3" marker-end="url(#arrow)"/>
 <!-- nodes -->
 <rect x="702" y="188" width="100" height="56" rx="12" fill="#ffffff" stroke="#737f89" stroke-width="2.5"/>
 <text x="752" y="216" class="node">Age</text>
 <rect x="874" y="150" width="132" height="62" rx="12" fill="#ffffff" stroke="#9a7d16" stroke-width="2.5"/>
-<text x="940" y="181" class="nodeSmall">Previous DMT efficacy (C)</text>
+<text x="940" y="181" class="node">M</text>
+<text x="940" y="234" class="note" text-anchor="middle">Previous DMT efficacy</text>
 <rect x="702" y="438" width="120" height="68" rx="12" fill="#ffffff" stroke="#737f89" stroke-width="2.5"/>
 <text x="762" y="464" class="nodeSmall">Gender +</text><text x="762" y="484" class="nodeSmall">prior relapses</text>
 <rect x="909" y="385" width="94" height="60" rx="12" fill="#ffffff" stroke="#26476b" stroke-width="2.5"/>
 <text x="956" y="415" class="node">T</text>
 <text x="956" y="462" class="note" text-anchor="middle">Treatment</text>
 <rect x="1000" y="260" width="115" height="70" rx="12" fill="#ffffff" stroke="#7a5aa6" stroke-width="3" stroke-dasharray="7 5"/>
-<text x="1057" y="287" class="nodeSmall">T × C</text>
+<text x="1057" y="287" class="nodeSmall">T × M</text>
 <text x="1057" y="309" class="note" text-anchor="middle">product term</text>
 <rect x="1133" y="330" width="112" height="64" rx="12" fill="#ffffff" stroke="#4f8c16" stroke-width="2.5"/>
 <text x="1189" y="362" class="node">Y</text>
 <text x="1189" y="412" class="note" text-anchor="middle">Any relapse</text>
 <text x="1189" y="428" class="note" text-anchor="middle">within first year</text>
-<text x="690" y="560" class="body">The product term contributes to the outcome model alongside T and C.</text>
+<text x="690" y="560" class="body">The product term contributes to the outcome model alongside T and M.</text>
 <text x="690" y="584" class="note">Dashed purple arrows show model construction, not causal pathways.</text>
 
-<text x="660" y="668" text-anchor="middle" class="note">The generated outcome model includes a previous-efficacy main effect and T × C.</text>
+<text x="660" y="668" text-anchor="middle" class="note">The generated outcome model includes a previous-efficacy main effect and T × M.</text>
 </svg>

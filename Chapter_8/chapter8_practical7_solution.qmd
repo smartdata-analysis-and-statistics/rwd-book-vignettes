@@ -1,0 +1,268 @@
+---
+title: "Practical 7: Propensity-score stratification — solution"
+subtitle: "Marginal mean weighting through stratification (MMWS): solution"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+    code-copy: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+Propensity-score stratification groups patients with similar estimated probabilities of treatment. This practical uses marginal mean weighting through stratification (MMWS): subclass weights create a weighted comparison that targets the ATT, the patients who received DMF.
+
+# Learning objectives
+
+- Estimate a propensity score and form subclasses for an ATT analysis.
+- Use subclass weights in a logistic model with treatment-by-efficacy interaction.
+- Report and interpret DMF-versus-TERI ORs with confidence intervals in each efficacy group.
+
+# 0. Load packages and data
+
+```{r}
+library(MatchIt)
+library(interactions)
+library(dplyr)
+library(ggplot2)
+
+data_file <- if (file.exists("data/chapter8_effect_modification_data.rds")) {
+  "data/chapter8_effect_modification_data.rds"
+} else {
+  "Chapter_8/data/chapter8_effect_modification_data.rds"
+}
+dat <- readRDS(data_file)
+dat$treatment <- relevel(dat$treatment, ref = "TERI")
+```
+
+# 1. Propensity Score Stratification
+
+There are two ways to use propensity-score subclasses: estimate effects within each subclass and combine them, or use subclass weights in one model. This practical uses the second approach, MMWS. We estimate propensity scores from gender, prior relapse count, and previous efficacy, form three subclasses, and fit a weighted logistic model with a treatment-by-efficacy interaction. The outcome model also adjusts for age, which predicts previous efficacy and relapse.
+
+```{r}
+# Estimate the score and form three subclasses targeting the ATT.
+ps_formula <- treatment ~ gender + prerelapseNum + prevDMTefficacy
+
+match_obj <- MatchIt::matchit(
+  ps_formula,
+  data = dat,
+  method = "subclass",
+  subclass = 3,
+  estimand = "ATT",
+  min.n = 10
+)
+
+data_subclass <- MatchIt::match.data(match_obj)
+
+# Fit the weighted logistic model using the MMWS subclass weights.
+subclass_fit <- stats::glm(
+  y ~ treatment * prevDMTefficacy + age_c,
+  family = stats::binomial("logit"),
+  data = data_subclass,
+  weights = weights
+)
+
+# Estimate the DMF-versus-TERI effect in each efficacy group with HC3 intervals.
+subclass.nexp.adj.res <- interactions::sim_slopes(
+  subclass_fit,
+  pred = "treatment",
+  modx = "prevDMTefficacy",
+  confint = TRUE,
+  robust = "HC3",
+  johnson_neyman = FALSE,
+  data = data_subclass
+)
+```
+
+```{r}
+#| echo: false
+# Convert the log-OR slopes to ORs for the Practical 4-7 comparison plot.
+slopes_table <- subclass.nexp.adj.res$slopes
+current_table <- data.frame(
+  prevDMTefficacy = slopes_table$`Value of prevDMTefficacy`,
+  OR = exp(slopes_table$`Est.`),
+  OR_low = exp(slopes_table$`2.5%`),
+  OR_high = exp(slopes_table$`97.5%`),
+  p = slopes_table$p
+)
+current_table
+
+current_results <- data.frame(
+  approach = "Practical 7: MMWS stratification",
+  method_group = "Stratification",
+  prevDMTefficacy = current_table$prevDMTefficacy,
+  OR = current_table$OR,
+  conf.low = current_table$OR_low,
+  conf.high = current_table$OR_high
+)
+```
+
+The table reports DMF-versus-TERI ORs, HC3 robust 95% confidence limits, and subgroup p-values for testing OR = 1.
+
+::: {.callout-tip title="Answers about propensity-score stratification"}
+1. **Who does the ATT describe?** Patients who received DMF. The subclass weights reweight TERI patients to represent this group.
+2. **What do the subclasses do?** They group patients with similar estimated probabilities of receiving DMF; the weights combine comparisons across the three groups.
+3. **What are the subgroup estimates?** The DMF-versus-TERI OR is **0.45** (95% CI **0.37 to 0.56**) in the Low-efficacy group and **0.94** (**0.76 to 1.17**) in the High-efficacy group. The first estimate is below 1; the second is closer to 1 and its interval includes 1.
+4. **Do the subgroup estimates alone establish effect modification?** No. They suggest a stronger DMF-versus-TERI association in the Low-efficacy group, but a formal test uses the treatment-by-efficacy coefficient and its confidence interval.
+:::
+
+# 2. Comparison approaches
+
+Each panel compares the DMF-versus-TERI ORs by previous-efficacy group across Practicals 4–7. Points are estimates and bars are 95% confidence intervals; the dashed line marks OR = 1. These are descriptive comparisons: the methods use different models, samples, and uncertainty estimates, and Practical 6 does not automatically target the ATT.
+
+```{r}
+#| fig-width: 14
+#| fig-height: 10
+#| out-width: 100%
+# Saved results from Practical 4: matching designs.
+results_matching <- data.frame(
+  approach = rep(c(
+    "Practical 4: Stratified matching",
+    "Practical 4: Joint matching, no exact restriction",
+    "Practical 4: Joint matching + exact efficacy",
+    "Practical 4: Interaction PS + exact efficacy"
+  ), each = 2),
+  method_group = "Matching",
+  prevDMTefficacy = rep(c("Low", "High"), 4),
+  OR = c(0.4518807, 0.8247215,
+         0.4505298, 0.8231909,
+         0.4596620, 0.8433182,
+         0.4525608, 0.8232012),
+  conf.low = c(0.3459734, 0.6336188,
+               0.3455888, 0.6315127,
+               0.3514911, 0.6458280,
+               0.3473830, 0.6315019),
+  conf.high = c(0.5902078, 1.0734618,
+                0.5873370, 1.0730477,
+                0.6011225, 1.1011998,
+                0.5895835, 1.0730929)
+)
+
+# Saved results from Practical 5: propensity-score weighting.
+results_weighting <- data.frame(
+  approach = rep(c(
+    "Practical 5: Common weights",
+    "Practical 5: Separate weights",
+    "Practical 5: Subgroup-balancing weights"
+  ), each = 2),
+  method_group = "Weighting",
+  prevDMTefficacy = rep(c("Low", "High"), 3),
+  OR = c(0.4419930, 0.8250867,
+         0.4450616, 0.8257899,
+         0.4419930, 0.8250867),
+  conf.low = c(0.3563128, 0.6598436,
+               0.3589507, 0.6609176,
+               0.3563128, 0.6598436),
+  conf.high = c(0.5482762, 1.0317112,
+                0.5518303, 1.0317912,
+                0.5482762, 1.0317112)
+)
+
+# Saved results from Practical 6: continuous-score and quintile adjustment.
+results_ps_adjustment <- data.frame(
+  approach = c(
+    "Practical 6: Continuous score",
+    "Practical 6: Continuous score",
+    "Practical 6: Quintile adjustment",
+    "Practical 6: Quintile adjustment"
+  ),
+  method_group = "PS covariate adjustment",
+  prevDMTefficacy = c("Low", "High", "Low", "High"),
+  OR = c(
+    0.4316208, 0.8661585,
+    0.4373338, 0.8734642
+  ),
+  conf.low = c(
+    0.3489330, 0.7001797,
+    0.3546830, 0.7073844
+  ),
+  conf.high = c(
+    0.5339034, 1.0714830,
+    0.5392446, 1.0785362
+  )
+)
+
+comparison_results <- dplyr::bind_rows(
+  results_matching,
+  results_weighting,
+  results_ps_adjustment,
+  current_results
+)
+
+approach_order <- unique(comparison_results$approach)
+comparison_results$approach <- factor(
+  comparison_results$approach,
+  levels = rev(approach_order)
+)
+comparison_results$prevDMTefficacy <- factor(
+  comparison_results$prevDMTefficacy,
+  levels = c("Low", "High")
+)
+
+ggplot(comparison_results,
+       aes(x = OR, y = approach, color = method_group)) +
+  geom_vline(xintercept = 1, linetype = "dashed", color = "grey45") +
+  geom_segment(aes(x = conf.low, xend = conf.high,
+                   y = approach, yend = approach), linewidth = 0.6) +
+  geom_point(size = 2) +
+  facet_wrap(~ prevDMTefficacy, ncol = 2) +
+  scale_x_log10(
+    breaks = c(0.1, 0.25, 0.5, 1, 2, 3),
+    limits = c(0.1, 3)
+  ) +
+  scale_color_manual(values = c(
+    "Matching" = "#4C78A8",
+    "Weighting" = "#F58518",
+    "PS covariate adjustment" = "#54A24B",
+    "Stratification" = "#B279A2"
+  )) +
+  labs(
+    x = "DMF-versus-TERI odds ratio (log scale)",
+    y = NULL,
+    color = "Approach",
+    title = "DMF-versus-TERI odds ratios across Practicals 4-7",
+    caption = "Points are odds ratios; horizontal bars are 95% confidence intervals. The dashed line marks OR = 1."
+  ) +
+  guides(color = guide_legend(nrow = 2, byrow = TRUE)) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "bottom",
+        strip.text = element_text(face = "bold"),
+        axis.text.y = element_text(size = 8),
+        plot.title = element_text(size = 14),
+        legend.text = element_text(size = 9))
+```
+
+## Questions for discussion — answers
+
+1. **What pattern does the plot show across efficacy groups?** Across the ten approaches, Low-efficacy ORs range from **0.43 to 0.46**, while High-efficacy ORs range from **0.82 to 0.94**. Every Low-efficacy confidence interval is below 1; every High-efficacy interval includes 1. The pattern is consistent across approaches, although the intervals vary in width.
+
+2. **How would we formally test whether the treatment OR differs by efficacy group?** In the MMWS model, the exponentiated treatment-by-efficacy coefficient is the ratio of the High- to Low-efficacy treatment ORs. From the plotted estimates, this ratio is approximately **0.94 / 0.45 = 2.09**. Test whether the product-term coefficient differs from zero (equivalently, whether this ratio differs from 1) using its confidence interval or p-value. The subgroup intervals alone are not that test.
+
+3. **Why do estimates and intervals vary across approaches?** The approaches use different propensity-score models, weights or matched samples, and variance estimates. Despite those differences, the point estimates are close and the intervals overlap substantially. The common-weighting and subgroup-balancing estimates coincide at the displayed precision. These are method-specific estimates, not a pooled result or a direct ranking; Practical 6 may also target a different population from the ATT approaches.
+
+4. **What assumptions are needed for a causal interpretation?** Causal interpretation requires adequate overlap, appropriate treatment and outcome models, and measured covariates that control confounding. Propensity-score methods do not remove bias from unmeasured confounders.
+
+::: {.callout-tip title="Overall interpretation"}
+Across all ten approaches, the DMF-versus-TERI OR is lower in the Low-efficacy group (**0.43–0.46**) than in the High-efficacy group (**0.82–0.94**). All Low-group intervals are below 1, while all High-group intervals include 1. This consistent pattern suggests a stronger treatment association in the Low group, but the plot does not formally test the difference between groups; that requires a treatment-by-efficacy contrast in a fitted model.
+:::
+
+# References
+
+The following sources are cited across the Chapter 8 practicals.
+
+1. Bours, M. J. L. (2021). [Tutorial: A nontechnical explanation of the counterfactual definition of effect modification and interaction](https://doi.org/10.1016/j.jclinepi.2021.01.022). *Journal of Clinical Epidemiology, 134*, 113–124.
+2. Bours, M. J. L. (2023). [Interaction in theory and in practice: Evaluating combinations of exposures in epidemiologic research](https://doi.org/10.1093/aje/kwad034). *American Journal of Epidemiology, 192*(6), 845–848.
+3. Zawadzki, R. S., Grill, J. D., Gillen, D. L., et al. (2023). [Frameworks for estimating causal effects in observational settings: Comparing confounder adjustment and instrumental variables](https://pmc.ncbi.nlm.nih.gov/articles/PMC10201752/). *BMC Medical Research Methodology, 23*, 122.
+4. Austin, P. C. (2011). [Optimal caliper widths for propensity-score matching when estimating differences in means and differences in proportions in observational studies](https://pmc.ncbi.nlm.nih.gov/articles/PMC3120982/). *Pharmaceutical Statistics, 10*(2), 150–161.
+5. Marsden, A. M., Dixon, W. G., Dunn, G., et al. (2022). [The impact of moderator by confounder interactions in the assessment of treatment effect modification: A simulation study](https://doi.org/10.1186/s12874-022-01519-7). *BMC Medical Research Methodology, 22*, 88.
+
+**Software documentation**
+
+- MatchIt: [Matching methods](https://cran.r-project.org/web/packages/MatchIt/vignettes/matching-methods.html) and [estimating effects after matching](https://cran.r-project.org/web/packages/MatchIt/vignettes/estimating-effects.html).
+- survey: [`svyglm()` reference](https://cran.r-project.org/web/packages/survey/refman/survey.html#svyglm).
+- WeightIt: [`trim()` reference](https://ngreifer.github.io/WeightIt/reference/trim.html).

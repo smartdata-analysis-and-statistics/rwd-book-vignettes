@@ -1,6 +1,7 @@
 # Generate the Chapter 8 teaching cohort for treatment-effect modification by
 # previous DMT efficacy. Treatment assignment is confounded by gender and prior
-# relapses. Age predicts previous efficacy, but has no direct effect on relapse.
+# relapses. Age predicts previous efficacy and relapse, confounding their
+# association; age does not affect treatment assignment.
 
 script_argument <- grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE)
 script_directory <- if (length(script_argument)) {
@@ -17,12 +18,14 @@ generate_chapter8_data <- function(
     beta_treatment = -0.80,
     beta_previous_efficacy = 0.25,
     beta_interaction = 0.65,
+    beta_age = 0.25,
     beta_gender = 0.15,
     beta_prior_relapse = 0.55) {
   set.seed(seed)
 
   age <- round(truncnorm::rtruncnorm(n, a = 18, b = 64, mean = 48, sd = 12))
-  # Center and scale age in decades. Age only generates previous efficacy.
+  # Center and scale age in decades. Age generates previous efficacy and also
+  # predicts relapse, so it confounds the previous-efficacy/relapse association.
   age_c <- (age - 48) / 10
 
   gender <- factor(
@@ -53,11 +56,10 @@ generate_chapter8_data <- function(
   )
   treat_dmf <- as.integer(treatment == "DMF")
 
-  # The outcome has no direct age term. The treatment effect varies by
-  # previous-efficacy group on the log-odds scale through beta_interaction.
-  # Gender and prior relapses affect both treatment and relapse and are the
-  # treatment-outcome confounders in this data-generating process.
-  outcome_lp <- beta_gender * female +
+  # The treatment effect varies by previous-efficacy group on the log-odds
+  # scale through beta_interaction. Age is a common cause of efficacy and
+  # relapse; gender and prior relapses confound treatment and relapse.
+  outcome_lp <- beta_age * age_c + beta_gender * female +
     beta_prior_relapse * prerelapseNum +
     beta_previous_efficacy * prev_high +
     beta_treatment * treat_dmf +

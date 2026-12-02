@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="350" viewBox="0 0 820 350" role="img" aria-labelledby="title desc">
+  <title id="title">Confounding by age in the practical simulation</title>
+  <desc id="desc">Age affects both treatment assignment and later EDSS, creating an open backdoor path.</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#34495e"/></marker><style>.n{stroke:#34495e;stroke-width:2;rx:15}.h{font:600 19px Arial;fill:#17212b;text-anchor:middle}.s{font:15px Arial;fill:#34495e;text-anchor:middle}.e{fill:none;stroke:#34495e;stroke-width:3;marker-end:url(#a)}</style></defs>
+  <rect width="820" height="350" fill="white"/><text x="410" y="36" class="h" style="font-size:24px">The same fork: confounding by age</text>
+  <path class="e" d="M350 127 C300 170 245 195 210 235"/><path class="e" d="M470 127 C520 170 575 195 610 235"/>
+  <rect class="n" x="315" y="65" width="190" height="62" fill="#fff1cf"/><text class="h" x="410" y="104">Age</text>
+  <rect class="n" x="95" y="235" width="230" height="65" fill="#e9f1fb"/><text class="h" x="210" y="274">Treatment</text><text class="s" x="210" y="294">DMF vs TERI</text>
+  <rect class="n" x="495" y="235" width="230" height="65" fill="#e7f4ed"/><text class="h" x="610" y="274">Later outcome</text><text class="s" x="610" y="294">EDSS at time t</text>
+  <text class="s" x="410" y="333" fill="#8b4a00">Backdoor path: Treatment ← Age → Later EDSS</text>
+</svg>

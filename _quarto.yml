@@ -6,6 +6,10 @@ project:
     - Chapter10/Practicals/data/chapter10_homogeneous_data.rds
     - Chapter_7/data/chapter7_ps_data.rds
     - Chapter_8/data/chapter8_effect_modification_data.rds
+    - Chapter_14/data/chapter14_observed_data.rds
+    - Chapter_14/data/chapter14_complete_data.rds
+    - Chapter_14/data/chapter14_truth.rds
+    - Chapter_14/data/chapter14_mlmi_imputed.rds
 
 execute:
   freeze: auto
@@ -26,6 +30,8 @@ website:
             text: Chapter 7 summary
           - href: Chapter_8/index.qmd
             text: Chapter 8 practicals — index
+          - href: Chapter_14/index.qmd
+            text: Chapter 14 practicals — index
           - href: Chapter_7/chapter7_practical1_task.qmd
             text: Baseline and propensity scores
           - href: Chapter_7/chapter7_practical2_task.qmd

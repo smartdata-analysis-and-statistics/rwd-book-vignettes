@@ -1,0 +1,120 @@
+---
+title: "Practical 3: Complete case analysis — solution"
+subtitle: "Worked solution"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+    code-copy: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+This solution follows the [learner task](chapter14_practical3_task.qmd). It uses the fully observed month-60 outcomes in the provided simulated reference file, then repeats the analysis among patients with observed month-60 EDSS.
+
+This practical starts the treatment-effect analyses. The month-60 effect is first estimated using the complete simulated dataset as a reference, then the IPTW analysis is repeated among patients with observed month-60 EDSS (complete-case analysis). Later practicals introduce methods for addressing missing outcomes.
+
+## Learning objectives
+
+- Explain the role of treatment weights in a marginal treatment-effect analysis.
+- Estimate the reference effect and its confidence interval using the complete simulated outcomes.
+- Estimate and interpret the complete-case effect and compare it with the reference.
+- Describe what the complete-case restriction can change when outcome observation is selective.
+
+# 1. Complete-data reference estimate
+
+The complete-data reference uses the supplied simulated outcomes. In this teaching dataset, EDSS₀ affects both treatment assignment and later EDSS, making it a confounder. The propensity score uses age, sex, and EDSS₀; center is omitted, and the weighted outcome model includes treatment only to estimate a marginal contrast.
+
+**Interpretation note:** Omitting center reproduces the chapter's propensity-score specification. The practical-ready generator gives center a shared effect on baseline and follow-up EDSS. Treatment and visit probabilities have no direct center term, but center can be associated with both through baseline EDSS. Baseline EDSS is generated before treatment and included in the propensity-score model. The weighted outcome regression remains treatment-only, so the estimate is marginal over the cohort.
+
+```{r}
+#| eval: true
+# Step 1: load the complete simulated dataset and select month 60.
+complete <- readRDS("data/chapter14_complete_data.rds")
+original60 <- subset(complete, time_month == 60)
+
+# Step 2: estimate treatment probabilities from measured baseline covariates.
+ps_model_original <- glm(
+  treat_dmf ~ age + sex + edss0,
+  family = binomial(), data = original60
+)
+ps_original <- predict(ps_model_original, type = "response")
+# Step 3: calculate inverse-probability-of-treatment weights.
+original60$ipt <- ifelse(
+  original60$treat_dmf == 1,
+  1 / ps_original,
+  1 / (1 - ps_original)
+)
+
+# Step 4: fit the weighted marginal outcome model and extract its estimate and CI.
+fit_original <- lm(edss_true ~ treat_dmf, weights = ipt, data = original60)
+original_ci <- confint(fit_original)["treat_dmf", ]
+original_result <- data.frame(
+  analysis = "Original data (reference)",
+  n = nrow(original60),
+  estimate = unname(coef(fit_original)["treat_dmf"]),
+  lower_95 = original_ci[1],
+  upper_95 = original_ci[2]
+)
+original_result
+```
+
+The reference IPTW estimate and its 95% model-based confidence interval are displayed above, for DMF minus TERI.
+
+# 2. Complete-case analysis
+
+The complete-case analysis uses only patients whose month-60 EDSS is recorded. We refit the propensity score model in this subset, calculate treatment weights, and fit the same weighted regression using the observed outcome.
+
+```{r}
+#| eval: true
+# Step 1: load the incomplete dataset and retain observed month-60 outcomes.
+observed <- readRDS("data/chapter14_observed_data.rds")
+cc60 <- subset(observed, time_month == 60 & visit == 1 & !is.na(edss))
+
+# Step 2: estimate treatment probabilities among these complete cases.
+ps_model_cc <- glm(
+  treat_dmf ~ age + sex + edss0,
+  family = binomial(), data = cc60
+)
+ps_cc <- predict(ps_model_cc, type = "response")
+# Step 3: calculate inverse-probability-of-treatment weights.
+cc60$ipt <- ifelse(
+  cc60$treat_dmf == 1,
+  1 / ps_cc,
+  1 / (1 - ps_cc)
+)
+
+# Step 4: fit the weighted outcome model and extract its estimate and CI.
+fit_cc <- lm(edss ~ treat_dmf, weights = ipt, data = cc60)
+cc_ci <- confint(fit_cc)["treat_dmf", ]
+cc_result <- data.frame(
+  analysis = "Complete cases",
+  n = nrow(cc60),
+  estimate = unname(coef(fit_cc)["treat_dmf"]),
+  lower_95 = cc_ci[1],
+  upper_95 = cc_ci[2]
+)
+rbind(original_result, cc_result)
+```
+
+The table above reports the complete-case IPTW estimate and its 95% model-based confidence interval, based on the observed month-60 outcomes. Compare the estimate with the reference; similarity in this dataset would not establish that complete-case analysis is unbiased in general.
+
+::: {.callout-tip title="Questions for discussion"}
+**What baseline factors are included in the treatment propensity score, and what is the purpose of the weights?**  
+The model includes age, sex, and baseline EDSS, matching the Chapter 14 original-data analysis. IPTW gives more influence to patients whose observed treatment was less likely given these measured covariates, aiming to make the treatment groups more comparable on them.
+
+**How do the complete-case estimate and confidence interval compare with the reference result?**  
+Use the two rows in the results table to compare the estimates and intervals. These intervals describe uncertainty under the fitted weighted regressions; similarity between the estimates in this one dataset does not establish that complete-case analysis is unbiased.
+
+**Why can IPTW for treatment fail to remove bias caused by restricting the analysis to observed month-60 outcomes?**  
+The treatment weights address measured differences in treatment assignment. They do not reweight patients according to their probability of having month-60 EDSS observed. If attendance is related to outcome or its causes, the complete cases can differ from the target cohort even after treatment weighting.
+
+**What population does the complete-case analysis directly describe?**  
+It directly describes patients with an observed EDSS at month 60. Extending its result to all 5,000 patients requires additional assumptions or adjustment for the observation process.
+:::
+
+The reported confidence intervals reproduce the chapter's `lm()`-based interval conditional on the fitted weights. They do not account for uncertainty from estimating the propensity scores and do not adjust for within-center dependence; interpretation should reflect these limitations.

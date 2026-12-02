@@ -1,0 +1,255 @@
+---
+title: "Practical 2: Data exploration"
+subtitle: "DMF versus TERI with irregular EDSS measurement"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+    code-copy: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+::: {.callout-note title="How to use this practical"}
+Complete the tasks and discussion questions before opening the [worked solution](chapter14_practical2_solution.qmd). Use the supplied observed dataset in `data/chapter14_observed_data.rds`.
+:::
+
+In this practical, we explore the observed dataset before estimating treatment effects. EDSS is scheduled every six months through month 60, but values are not available for every patient at every visit: follow-up EDSS is recorded only when the visit is observed. We inspect the data structure and treatment groups, visualize visit patterns and observed EDSS over time, and describe the missing-data pattern. This is descriptive exploration; unobserved follow-up EDSS is not supplied in the learner dataset.
+
+The dataset compares dimethyl fumarate (`DMF`) with teriflunomide (`TERI`): `treat_dmf = 1` and `treatment = "DMF"` identify DMF, while `treat_dmf = 0` and `treatment = "TERI"` identify TERI. TERI is the reference level. Each patient has potential EDSS measurements at six-month intervals from baseline through month 60; follow-up EDSS is recorded when a visit is observed. Baseline EDSS is measured before treatment assignment.
+
+**Target estimand:** the average difference in EDSS at month 60 if all patients in this simulated target population were assigned DMF versus if all were assigned TERI (DMF minus TERI).
+
+## Learning objectives
+
+- Identify the unit and structure of the longitudinal data.
+- Summarize treatment allocation and visit frequency.
+- State the target population, outcome, time point, and contrast.
+
+# 1. Load and inspect the observed dataset
+
+```{r}
+#| eval: false
+# Step 1: find the dataset in the current folder or the project root.
+data_file <- if (file.exists("data/chapter14_observed_data.rds")) {
+  "data/chapter14_observed_data.rds"
+} else {
+  "Chapter_14/data/chapter14_observed_data.rds"
+}
+# Step 2: load the data and the plotting tools used below.
+dat <- readRDS(data_file)
+library(ggplot2)
+treatment_palette <- c(TERI = "#80c42b", DMF = "#26476b")
+
+# Step 3: inspect its size, structure, missing values, and treatment/time coverage.
+dim(dat)
+str(dat)
+head(dat)
+colSums(is.na(dat))
+```
+
+**Tasks:** Describe what one row represents. Report the number of unique patients, potential time points, treatment counts, and the number of recorded EDSS values. Check that baseline EDSS is observed for all patients.
+
+# 2. Describe the visit process
+
+```{r}
+#| eval: false
+# Step 1: summarize the proportion of visits observed at each time by treatment.
+visit_by_time <- aggregate(visit ~ time_month + treatment, data = dat, mean)
+visit_by_time$visit_percent <- 100 * visit_by_time$visit
+# Step 2: plot visit rates across follow-up.
+ggplot(visit_by_time, aes(time_month, visit_percent, color = treatment,
+                          group = treatment)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2) +
+  scale_color_manual(values = treatment_palette) +
+  coord_cartesian(ylim = c(0, 100)) +
+  labs(x = "Follow-up time (months)", y = "Visits observed (%)",
+       color = "Treatment", title = "Visit rate over time") +
+  theme_minimal()
+
+# Step 3: restrict to month 60 and summarize visit rates by sex and treatment.
+month60 <- subset(dat, time_month == 60)
+visit_rate <- aggregate(visit ~ sex + treatment, data = month60, mean)
+# Step 4: plot month-60 visit rates by sex and treatment.
+ggplot(visit_rate, aes(sex, 100 * visit, fill = treatment)) +
+  geom_col(position = "dodge") +
+  scale_fill_manual(values = treatment_palette) +
+  coord_cartesian(ylim = c(0, 100)) +
+  labs(x = "Sex", y = "Visits observed (%)", fill = "Treatment",
+       title = "Month-60 visit rate") +
+  theme_minimal()
+```
+
+**Tasks:** Use the plots to describe how visit rates change over time and how they differ by treatment and sex. Report how many patients have an observed EDSS at month 60. What do the plots suggest about who contributes outcome data?
+
+# 3. Baseline covariates related to treatment assignment
+
+Compare age, sex, baseline EDSS, and center across treatment groups at baseline; use baseline rows so that each patient contributes once. These plots describe observed differences. Deciding whether a variable is a confounder also requires a causal rationale about its relationship with treatment and EDSS; a plot alone cannot establish that role.
+
+```{r}
+#| eval: false
+# Step 1: keep one baseline row per patient.
+baseline <- subset(dat, time_month == 0)
+baseline$treatment <- droplevels(baseline$treatment)
+# Step 2: compare age and baseline EDSS distributions by treatment.
+ggplot(baseline, aes(treatment, age, fill = treatment)) +
+  geom_boxplot() +
+  scale_fill_manual(values = treatment_palette) +
+  labs(x = "Treatment", y = "Age at baseline (years)",
+       title = "Age by treatment") +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+ggplot(baseline, aes(treatment, edss0, fill = treatment)) +
+  geom_boxplot() +
+  scale_fill_manual(values = treatment_palette) +
+  labs(x = "Treatment", y = "Baseline EDSS",
+       title = "Baseline EDSS by treatment") +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+# Step 3: compare the sex composition by treatment.
+sex_palette <- c(Female = "#7563a8", Male = "#9a9a9a")
+ggplot(baseline, aes(treatment, fill = sex)) +
+  geom_bar(position = "fill") +
+  scale_fill_manual(values = sex_palette) +
+  scale_y_continuous(labels = function(x) paste0(round(100 * x), "%")) +
+  labs(x = "Treatment", y = "Patients", fill = "Sex",
+       title = "Sex distribution by treatment") +
+  theme_minimal()
+
+# Step 4: compare treatment composition across centers.
+ggplot(baseline, aes(factor(centerid), fill = treatment)) +
+  geom_bar(position = "fill") +
+  scale_fill_manual(values = treatment_palette) +
+  scale_y_continuous(labels = function(x) paste0(round(100 * x), "%")) +
+  labs(x = "Center", y = "Patients", fill = "Treatment",
+       title = "Treatment mix by center") +
+  theme_minimal()
+```
+
+**Tasks:** Compare age, baseline EDSS, sex, and treatment mix across centers between DMF and TERI. Which variables show observed differences? Which could be confounders based on a causal rationale, and what additional knowledge would you need to decide?
+
+# 4. Describe EDSS over time
+
+```{r}
+#| eval: false
+# Step 1: calculate the observed EDSS quartiles and median at each time by treatment.
+edss_iqr <- dat |>
+  dplyr::filter(!is.na(edss)) |>
+  dplyr::group_by(time_month, treatment) |>
+  dplyr::summarise(
+    q25 = quantile(edss, 0.25),
+    median_edss = median(edss),
+    q75 = quantile(edss, 0.75),
+    .groups = "drop"
+  )
+
+# Step 2: plot medians and interquartile ranges over time.
+ggplot(edss_iqr, aes(time_month, median_edss, color = treatment,
+                     fill = treatment, group = treatment)) +
+  geom_ribbon(aes(ymin = q25, ymax = q75), alpha = 0.2, color = NA) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2) +
+  scale_color_manual(values = treatment_palette) +
+  scale_fill_manual(values = treatment_palette) +
+  labs(x = "Follow-up time (months)", y = "Observed EDSS",
+       color = "Treatment", fill = "Treatment",
+       title = "Longitudinal distribution of observed EDSS",
+       subtitle = "Lines show medians; shaded bands show interquartile ranges") +
+  theme_minimal()
+
+```
+
+The median and shaded IQR summarize EDSS among patients with observed outcomes at each time and treatment. Because missed visits do not contribute, this is the observed distribution, not the distribution for all patients.
+
+**Tasks:** Describe the median and interquartile range (IQR) of observed EDSS over time in each treatment group. Explain why this observed-data summary should not automatically be interpreted as the target-population EDSS distribution.
+
+**Questions for discussion:**
+
+1. How do the median EDSS trajectories compare between DMF and TERI over follow-up?
+2. What does the shaded IQR show, and how does its width change over time?
+3. Why might the observed median and IQR differ from the EDSS distribution in the full target population?
+
+# 5. Explore the missing-data pattern
+
+```{r}
+#| eval: false
+# Step 1: keep follow-up rows and sort each patient's visits chronologically.
+followup <- subset(dat, time_month > 0)
+followup <- followup[order(followup$id, followup$time_month), ]
+# Step 2: flag visits where EDSS is missing.
+followup$missing_edss <- as.integer(is.na(followup$edss))
+# Step 3: summarize and plot the missing percentage by time and treatment.
+missing_by_time <- aggregate(missing_edss ~ time_month + treatment,
+                             data = followup, FUN = mean)
+missing_by_time$missing_percent <- 100 * missing_by_time$missing_edss
+ggplot(missing_by_time, aes(time_month, missing_percent, color = treatment,
+                            group = treatment)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2) +
+  scale_color_manual(values = treatment_palette) +
+  coord_cartesian(ylim = c(0, 100)) +
+  labs(x = "Follow-up time (months)", y = "EDSS missing (%)",
+       color = "Treatment", title = "Missing EDSS over time") +
+  theme_minimal()
+```
+
+```{r}
+#| eval: false
+#| fig-width: 10
+#| fig-height: 5
+# Step 1: split follow-up rows into patient-specific visit sequences.
+patient_rows <- split(followup, followup$id)
+# Step 2: classify each sequence as complete, monotone, or intermittent.
+patient_pattern <- do.call(rbind, lapply(patient_rows, function(patient_data) {
+  missing_sequence <- patient_data$missing_edss
+  pattern <- if (all(missing_sequence == 0)) {
+    "No missed visits"
+  } else if (all(diff(missing_sequence) >= 0)) {
+    "Monotone"
+  } else {
+    "Intermittent"
+  }
+  data.frame(treatment = as.character(patient_data$treatment[1]),
+             pattern = pattern)
+}))
+# Step 3: calculate each pattern's share within treatment group.
+pattern_share <- as.data.frame(prop.table(
+  table(patient_pattern$pattern, patient_pattern$treatment), margin = 2
+))
+names(pattern_share) <- c("pattern", "treatment", "proportion")
+pattern_share$pattern <- factor(
+  pattern_share$pattern,
+  levels = c("No missed visits", "Monotone", "Intermittent")
+)
+
+# Step 4: plot the distribution of patient-level missingness patterns.
+ggplot(pattern_share, aes(pattern, 100 * proportion, fill = treatment)) +
+  geom_col(position = "dodge") +
+  scale_fill_manual(values = treatment_palette) +
+  scale_x_discrete(labels = c(
+    "No missed visits" = "No missed\nvisits",
+    "Monotone" = "Monotone\nmissingness",
+    "Intermittent" = "Intermittent\nmissingness"
+  )) +
+  coord_cartesian(ylim = c(0, 100)) +
+  labs(x = "Follow-up missingness pattern",
+       y = "Patients within treatment group (%)", fill = "Treatment",
+       title = "Patient-level missingness") +
+  theme_minimal()
+```
+
+**Tasks:** Describe how the percentage of missing EDSS changes over follow-up and differs by treatment. Use the second plot to compare the proportions of patients with no missed visits, monotone missingness, and intermittent missingness. What can these plots tell you, and what can they not establish about MAR versus MNAR?
+
+**Questions for discussion:**
+
+1. What is the observational unit in this file, and why are rows from the same patient not independent?
+2. Which population, outcome, time point, and contrast define the estimand?
+3. Why can the mean among patients observed at month 60 differ from the target-population mean?
+4. Which variables in the DAG predict treatment, EDSS, and visits?

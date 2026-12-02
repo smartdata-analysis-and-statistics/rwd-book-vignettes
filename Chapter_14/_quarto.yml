@@ -1,0 +1,72 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+    - chapter14_practical1_task.qmd
+    - chapter14_practical1_solution.qmd
+    - chapter14_practical*_task.qmd
+    - chapter14_practical*_solution.qmd
+  resources:
+    - data/chapter14_observed_data.rds
+    - data/chapter14_complete_data.rds
+    - data/chapter14_truth.rds
+    - data/chapter14_mlmi_imputed.rds
+    - figures/*.svg
+    - chapter14_helpers.R
+    - mlmi.r
+    - sdas_large.png
+
+execute:
+  freeze: auto
+
+website:
+  title: "Chapter 14 practicals"
+  site-url: "https://smartdata-analysis-and-statistics.github.io/rwd-book-vignettes/Chapter_14/"
+  repo-url: "https://github.com/smartdata-analysis-and-statistics/rwd-book-vignettes"
+  navbar:
+    background: light
+    foreground: dark
+    left:
+      - href: index.qmd
+        text: Overview
+      - text: Practical 1 — Causal structures
+        menu:
+          - href: chapter14_practical1_task.qmd
+            text: Learner task
+          - href: chapter14_practical1_solution.qmd
+            text: Worked solution
+      - text: Practical 2 — Data exploration
+        menu:
+          - href: chapter14_practical2_task.qmd
+            text: Learner task
+          - href: chapter14_practical2_solution.qmd
+            text: Worked solution
+      - text: Practical 3 — Complete case analysis
+        menu:
+          - href: chapter14_practical3_task.qmd
+            text: Learner task
+          - href: chapter14_practical3_solution.qmd
+            text: Worked solution
+      - text: Practical 4 — Doubly-weighted marginal treatment effect
+        menu:
+          - href: chapter14_practical4_task.qmd
+            text: Learner task
+          - href: chapter14_practical4_solution.qmd
+            text: Worked solution
+      - text: Practical 5 — Multiple imputation and comparison
+        menu:
+          - href: chapter14_practical5_task.qmd
+            text: Learner task
+          - href: chapter14_practical5_solution.qmd
+            text: Worked solution
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-location: right
+    number-sections: false
+    code-copy: true
+    code-overflow: wrap
+    include-before-body: ../_brand.html

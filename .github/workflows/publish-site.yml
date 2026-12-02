@@ -7,6 +7,7 @@ on:
     paths:
       - "Chapter_7/**"
       - "Chapter_8/**"
+      - "Chapter_14/**"
       - "Chapter10/**"
       - "_quarto.yml"
       - "index.qmd"
@@ -40,7 +41,7 @@ jobs:
           use-public-rspm: true
 
       - name: Install R packages used by the practicals
-        run: Rscript -e 'install.packages(c("knitr", "rmarkdown", "dplyr", "tidyr", "purrr", "ggplot2", "MatchIt", "MatchThem", "WeightIt", "optmatch", "survey", "tableone", "cobalt", "marginaleffects", "mice", "naniar", "jtools", "interactions", "interactionR", "emmeans", "sandwich", "truncnorm"))'
+        run: Rscript -e 'install.packages(c("knitr", "rmarkdown", "dplyr", "tidyr", "purrr", "ggplot2", "MatchIt", "MatchThem", "WeightIt", "optmatch", "survey", "tableone", "cobalt", "marginaleffects", "mice", "nlme", "naniar", "jtools", "interactions", "interactionR", "emmeans", "sandwich", "truncnorm"))'
 
       - name: Render complete Quarto website
         run: quarto render .

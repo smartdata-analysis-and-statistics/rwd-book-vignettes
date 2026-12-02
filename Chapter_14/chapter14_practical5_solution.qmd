@@ -1,0 +1,229 @@
+---
+title: "Practical 5: Multiple imputation — solution"
+subtitle: "Worked solution using multilevel longitudinal imputation"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+    code-copy: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+MLMI imputes missing EDSS using the repeated measurements while accounting for patient and center clustering and within-patient dependence. We estimate the month-60 treatment effect in each imputed dataset and pool estimates with Rubin’s rules. Treatment weights adjust for measured baseline confounding.
+
+The imputation model includes time, treatment-by-time, age-by-time, age, sex, and baseline EDSS. The marginal outcome model includes treatment alone. Visits are MAR by construction in this dataset; performance under MNAR scenarios in Debray et al. does not guarantee validity under every MNAR mechanism.
+
+## Learning objectives
+
+- Describe the multilevel longitudinal imputation model and the sources of dependence it represents.
+- Apply the imputation function to the full EDSS trajectory using specified fixed-effect predictors.
+- Estimate the IPTW-adjusted marginal treatment effect at month 60 across imputations.
+- Pool the estimates and variances and interpret the confidence interval and assumptions.
+- Compare the estimates and confidence intervals from all methods with the simulation benchmark.
+
+# 1. Prepare and impute the full EDSS trajectory
+
+This practical adapts the [Chapter 14 `mlmi.r` code](https://github.com/smartdata-analysis-and-statistics/comparative-effectiveness/blob/main/resources/chapter_14/mlmi.r). The function accepts the full dataset and a one-sided formula for fixed effects. Here, `time` is months divided by six; the formula also includes treatment-by-time, age-by-time, age, sex, and baseline EDSS. The model handles patient and center clustering and serial correlation, and uses predictive mean matching to generate 10 trajectories. The required packages are `mice` and `nlme`.
+
+```{r}
+#| eval: true
+# Setup: load the required packages and the imputation function.
+library(mice)
+library(nlme)
+source("mlmi.r")
+
+data_file <- if (file.exists("data/chapter14_observed_data.rds")) {
+  "data/chapter14_observed_data.rds"
+} else {
+  "Chapter_14/data/chapter14_observed_data.rds"
+}
+# Step 1: load the full longitudinal dataset, including missing EDSS values.
+observed <- readRDS(data_file)
+
+imputation_file <- if (file.exists("data/chapter14_mlmi_imputed.rds")) {
+  "data/chapter14_mlmi_imputed.rds"
+} else {
+  "Chapter_14/data/chapter14_mlmi_imputed.rds"
+}
+# Step 2: reuse saved imputations when available; otherwise create and save them.
+if (file.exists(imputation_file)) {
+  imp <- readRDS(imputation_file)
+} else {
+  imp <- impute_y_mice_3l(
+    observed,
+    formula = ~ time + time:treat_dmf + time:age + age + sex + edss0,
+    n.imp = 10,
+    seed = 1415
+  )
+  saveRDS(imp, imputation_file)
+}
+dim(imp)
+```
+
+# 2. Estimate and pool the month-60 marginal treatment effect
+
+Estimate IPTW from age, sex, and baseline EDSS in the full dataset. At month 60, fit a treatment-only weighted model in each imputation and pool its coefficient and variance with `pool.scalar()`.
+
+```{r}
+#| eval: true
+# Step 1: estimate treatment probabilities using baseline confounders.
+fit_ps <- glm(treat_dmf ~ age + sex + edss0,
+              family = binomial(), data = observed)
+ps <- predict(fit_ps, type = "response")
+# Step 2: convert probabilities to inverse-probability treatment weights.
+observed$ipt <- ifelse(observed$treat_dmf == 1, 1 / ps, 1 / (1 - ps))
+
+# Step 3: identify each patient's month-60 record and matching weight.
+month60_rows <- which(observed$time_month == 60)
+month60 <- observed[month60_rows, ]
+ipt <- observed$ipt[month60_rows]
+
+# Step 4: fit the marginal treatment-only model separately in each imputation.
+# Q stores the treatment effect; U stores its estimated sampling variance.
+Q <- U <- numeric(ncol(imp))
+for (i in seq_len(ncol(imp))) {
+  month60$y_imp <- imp[month60_rows, i]
+  fit <- lm(y_imp ~ treat_dmf, weights = ipt, data = month60)
+  Q[i] <- coef(fit)[["treat_dmf"]]
+  U[i] <- vcov(fit)["treat_dmf", "treat_dmf"]
+}
+
+# Step 5: pool Q and U with Rubin's rules and calculate the 95% confidence interval.
+pooled <- mice::pool.scalar(Q = Q, U = U,
+                            n = nrow(month60), k = 2)
+critical_value <- qt(0.975, df = pooled$df)
+mi_result <- data.frame(
+  estimate = pooled$qbar,
+  lower_95 = pooled$qbar - critical_value * sqrt(pooled$t),
+  upper_95 = pooled$qbar + critical_value * sqrt(pooled$t)
+)
+mi_result
+```
+
+::: {.callout-tip title="Interpretation"}
+The pooled estimate is the marginal month-60 EDSS difference after weighting for measured treatment confounding. Its CI includes within- and between-imputation uncertainty. This analysis assumes adequate treatment overlap, no unmeasured treatment confounding, and a suitable imputation model. Visits are generated as MAR conditional on observed predictors; that assumption cannot be verified from observed data alone.
+
+The MLMI estimate is **−0.362 EDSS points** (95% CI **−0.463 to −0.260**); the simulation ATE is −0.392. This is a check on one simulated dataset, not clinical evidence about DMF or TERI.
+
+Practical 4's combined IPTW × IIVW estimate is **−0.326 EDSS points**. Both estimates target the same contrast; weighting adjusts for visit observation, while MLMI imputes missing EDSS. Their assumptions differ, so the estimates need not match.
+
+:::
+
+# 3. Compare all methods
+
+The plot combines the complete-case and weighted estimates from Practical 4 with the MLMI estimate above. The dashed line marks the known complete-data ATE. It is a simulation benchmark, not an estimate, so it has no confidence interval.
+
+```{r}
+#| eval: true
+# Step 1: load the known complete-data simulation benchmark.
+truth_file <- if (file.exists("data/chapter14_truth.rds")) {
+  "data/chapter14_truth.rds"
+} else {
+  "Chapter_14/data/chapter14_truth.rds"
+}
+truth <- readRDS(truth_file)
+
+# Step 2: carry forward the point estimates and center-bootstrap CIs reported in
+# Practical 4; those results come from bootstrap(dat, B = 500, seed = 1415).
+weight_results <- data.frame(
+  method = c("Observed complete cases", "IPTW only", "IIVW only",
+             "Combined IPTW and IIVW"),
+  estimate = c(0.3802991, -0.3714131, 0.4275017, -0.3260932),
+  lower_95 = c(0.2615793, -0.4856688, 0.3006402, -0.4490517),
+  upper_95 = c(0.5330098, -0.2445839, 0.5843776, -0.1986717)
+)
+
+# Step 3: add the Rubin-pooled MLMI estimate calculated in Section 2.
+mi_results <- data.frame(
+  method = "Multiple imputation (MLMI)",
+  estimate = mi_result$estimate,
+  lower_95 = mi_result$lower_95,
+  upper_95 = mi_result$upper_95
+)
+# Step 4: add the known ATE reference and assemble all results in one table.
+truth_result <- data.frame(
+  method = "Complete-data simulation ATE (reference)",
+  estimate = truth$true_ate,
+  lower_95 = NA_real_,
+  upper_95 = NA_real_
+)
+results <- rbind(
+  weight_results[c("method", "estimate", "lower_95", "upper_95")],
+  mi_results,
+  truth_result
+)
+results
+```
+
+```{r}
+#| eval: true
+# Step 5: plot all estimates and CIs, with the benchmark as a dashed line.
+# Keep the simulation benchmark separate from
+# the method categories and their confidence intervals.
+plot_data <- subset(results, method != "Complete-data simulation ATE (reference)")
+plot_data$method <- factor(
+  plot_data$method,
+  levels = c("Observed complete cases", "IPTW only", "IIVW only",
+             "Combined IPTW and IIVW", "Multiple imputation (MLMI)")
+)
+
+ggplot2::ggplot(plot_data, ggplot2::aes(x = method, y = estimate)) +
+  ggplot2::geom_hline(
+    ggplot2::aes(yintercept = truth$true_ate,
+                 linetype = "Complete-data simulation ATE"),
+    color = "#555555", linewidth = 0.8
+  ) +
+  ggplot2::geom_errorbar(
+    ggplot2::aes(ymin = lower_95, ymax = upper_95),
+    width = 0.14, linewidth = 0.7, color = "#26476b"
+  ) +
+  ggplot2::geom_point(size = 2.8, color = "#26476b") +
+  ggplot2::scale_linetype_manual(
+    values = c("Complete-data simulation ATE" = "dashed"), name = NULL
+  ) +
+  ggplot2::labs(
+    x = NULL,
+    y = "Month-60 EDSS difference (DMF minus TERI)",
+    title = "Month-60 treatment-effect estimates and 95% CIs"
+  ) +
+  ggplot2::theme_minimal() +
+  ggplot2::theme(
+    axis.text.x = ggplot2::element_text(angle = 25, hjust = 1),
+    legend.position = "top"
+  )
+```
+
+In this sample, the complete-case and IIVW estimates differ from the benchmark, while IPTW is closest. The combined and MLMI estimates are also closer, and both intervals include the benchmark. This single simulation cannot rank methods or assess coverage. Bootstrap intervals use only 10 centers and are approximate; MLMI intervals use Rubin’s rules.
+
+::: {.callout-tip title="Questions for discussion — suggested answers"}
+
+**1. Which method is closest to the known simulation ATE, and can this single simulation show which method performs best in repeated samples?**
+
+IPTW is closest to the ATE (−0.392) in this sample. Repeated simulations are needed to compare bias and interval coverage.
+
+**2. Which assumptions are shared by weighting and imputation, and which are specific to each method?**
+
+Both require measured confounders and treatment overlap. IPTW needs a suitable treatment model; IIVW also needs a suitable visit model and observation positivity. MLMI needs a suitable longitudinal model and MAR conditional on included variables.
+
+**3. What evidence would raise concern about positivity or model misspecification?**
+
+Extreme weights, poor covariate overlap, probabilities near zero or one, poor model fit, or implausible imputations are warning signs.
+
+**4. How would the analysis change if visits depended on current unobserved EDSS?**
+
+That is MNAR. These analyses do not automatically address it; additional assumptions, external information, or sensitivity analyses would be needed.
+
+**5. Why should none of these estimates be presented as a real DMF-versus-TERI treatment effect?**
+
+The data and effects are simulated for teaching, not clinical evidence about DMF or TERI.
+
+:::
+
+## Reference
+
+Debray, T. P. A., Simoneau, G., Copetti, M., et al. (2023). Methods for comparative effectiveness based on time to confirmed disability progression with irregular observations in multiple sclerosis. *Statistical Methods in Medical Research, 32*(7), 1284–1299. [https://doi.org/10.1177/09622802231172032](https://doi.org/10.1177/09622802231172032).

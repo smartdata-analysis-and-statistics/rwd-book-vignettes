@@ -57,6 +57,10 @@ Work through the activities in order: **Exploration** builds familiarity with th
 | **Exploration** | Understand the study variables, inspect missingness, and prepare for the analysis. | [Open the task](Chapter10/Practicals/chapter10_exploration_task.html) | [Open the solution](Chapter10/Practicals/chapter10_exploration_solution.html) |
 | **Multiple imputation** | Impute missing data under a MAR model, check the imputation, pool treatment-effect estimates, and explore an MNAR sensitivity analysis for log medical cost. | [Open the task](Chapter10/Practicals/chapter10_homogeneous_treatment_effect_task.html) | [Open the solution](Chapter10/Practicals/chapter10_homogeneous_treatment_effect_solution.html) |
 
+## Chapter 14: Dealing with irregular and informative visits
+
+These practicals use simulated longitudinal EDSS data to study irregular visits and treatment-effect estimation for DMF versus TERI. The five activities cover causal structures, data exploration, complete-case analysis, doubly weighted estimation, and multiple imputation. See the [Chapter 14 practicals and data](Chapter_14/index.html).
+
 ## Getting started
 
 Install [R](https://cran.r-project.org/) and [RStudio](https://posit.co/download/rstudio-desktop/). Start with a practical's task page before opening its worked solution. The task pages include R code and instructions. Keep the supplied data files in the practical project directory when running the code locally.

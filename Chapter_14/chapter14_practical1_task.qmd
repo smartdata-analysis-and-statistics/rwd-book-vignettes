@@ -1,0 +1,89 @@
+---
+title: "Practical 1: Causal structures for longitudinal data"
+subtitle: "Generic concepts first, then apply them to the practical dataset"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+    code-copy: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+::: {.callout-note title="How to use this practical"}
+First learn the concepts from the generic diagrams below. Then use the data-generating DAG to locate each structure and draw a smaller DAG with the variables used in this simulation. The generic diagrams are not specific to DMF, TERI, or EDSS.
+:::
+
+Chapter 14 examines how irregular or informative visits can bias longitudinal treatment-effect estimates, and introduces weighting and multilevel multiple imputation to address these problems.
+
+![Data-generating DAG for the practical dataset.](figures/chapter14_dag_data_generating.svg){width=95%}
+
+These practicals apply the methods to simulated DMF-versus-TERI data with repeated EDSS over five years. In the teaching dataset, pre-treatment EDSS₀ affects both treatment assignment and later EDSS; center affects baseline and follow-up EDSS. EDSS is recorded at observed visits, with observation MAR conditional on treatment, scheduled time, age, sex, and EDSS₀. Complete trajectories provide a simulation benchmark, while the learner dataset contains only observed EDSS. The original source simulation’s treatment-allocation output, based on age and sex, is preserved separately.
+
+In Practical 1, we introduce the causal terminology used throughout the later practicals: confounding, collider bias, longitudinal dependence, and missing-data mechanisms.
+
+## Learning objectives
+
+- Distinguish confounders, colliders, longitudinal dependence, and MAR from their DAG structures.
+- Explain how conditioning on a confounder or collider changes causal paths.
+- Locate these structures in the practical data-generating DAG and draw focused, variable-specific DAGs.
+- Relate the structures to treatment and visit analyses in the later practicals.
+
+## 1. Confounding
+
+A **confounder** is a common cause of the exposure (or treatment) and the outcome. Its arrows point out toward both variables: `Exposure (A) ← Confounder (C) → Outcome (Y)`. This creates an open **backdoor path** between exposure and outcome. If we do not account for a relevant confounder, their observed association may combine the causal effect with differences caused by the confounder. When the confounder is measured and the causal assumptions are appropriate, adjustment can block this backdoor path.
+
+![Generic confounding structure: a common cause points to both exposure and outcome.](figures/chapter14_confounding_structure.svg){width=85%}
+
+## 2. Collider bias
+
+A **collider** is a common effect of two or more variables. Its arrows point into it: `A → Collider (K) ← B`. This path is normally **closed**. Conditioning on the collider—such as adjusting for it in a model or selecting only people with a particular value—can **open** the path and create a noncausal association between its causes. This is called **collider bias** or **selection bias**.
+
+![Generic collider structure: two causes point into a shared effect. Conditioning on the collider can open the path.](figures/chapter14_collider_structure.svg){width=85%}
+
+The advice is not to avoid every variable with multiple causes. Instead, use the causal structure and target question to decide what to condition on; conditioning on a collider can create bias along the path it closes by default.
+
+## 3. Longitudinal dependence
+
+**Longitudinal dependence** means that repeated measurements from the same person are related over time. For example, an outcome at one visit often helps predict that person’s outcome at the next visit: `Yₜ₋₁ → Yₜ`. Analyses should account for this within-person dependence. It is not, on its own, confounding.
+
+![Generic longitudinal dependence: an earlier outcome predicts a later outcome for the same person.](figures/chapter14_longitudinal_structure.svg){width=85%}
+
+## 4. Missing at random (MAR)
+
+Data are **missing at random (MAR)** when, after accounting for the observed information, whether a value is missing does not additionally depend on the missing value itself. In a DAG, observed variables can cause the observation indicator `R`, but the unobserved outcome does not cause `R`. MAR is an assumption about the missingness process; it cannot generally be confirmed from the observed data alone.
+
+![Generic MAR structure: observation depends on observed predictors, not the unobserved outcome.](figures/chapter14_mar_structure.svg){width=90%}
+
+## 5. Missing not at random (MNAR)
+
+Data are **missing not at random (MNAR)** when missingness still depends on the value that is missing, even after accounting for observed information. In the DAG, this is represented by an arrow from the unobserved outcome to the observation indicator: `Y → R`.
+
+![Generic MNAR structure: the unobserved outcome also affects whether it is recorded.](figures/chapter14_mnar_structure.svg){width=90%}
+
+## Apply the concepts to our practical data
+
+Now use the simulation-specific DAG above. It shows the data-generating structure for the practical cohort. In this example, treatment is DMF versus TERI, the outcome is EDSS, and `Vₜ` indicates whether a follow-up visit was observed.
+
+::: {.callout-important title="A deliberate teaching adaptation"}
+The practical-ready dataset makes pre-treatment EDSS₀ affect both treatment assignment and later EDSS, so EDSS₀ is a confounder in this example. This is an intentional change from the original `sim.r` treatment-allocation function, which uses age and sex only. EDSS₀ is generated before treatment in both cases; the source simulation and the teaching dataset are kept as separate files.
+:::
+
+### Tasks
+
+1. **Find confounding:** Identify EDSS₀ as a common cause of treatment and later EDSS in this teaching dataset. Draw just that sub-DAG, label the backdoor path, and explain why EDSS₀ qualifies as a confounder here. Repeat with age or sex. How does this teaching adaptation differ from the original `sim.r` treatment-allocation function?
+2. **Find the collider:** Identify the collider and both of its incoming causes. Draw the specific path that is opened when an analysis includes only patients with an observed EDSS at time `t`. Mark the conditioned node.
+3. **Find longitudinal dependence:** Identify the repeated-outcome dependence represented in the data DAG. Draw the two time-specific outcome nodes and the arrow between them. The generator uses correlated trajectories, so treat this as a simplified representation of dependence over time.
+4. **Classify missingness:** Use the data DAG to explain why the simulated visit process is MAR conditional on observed information. Draw the specific MAR sub-DAG. Then draw the MNAR alternative by adding the arrow that would make visit occurrence depend on the unobserved current EDSS.
+5. For each small DAG, write one sentence explaining what the structure means for an analysis.
+
+### Questions for discussion
+
+1. Why can adjusting for a confounder reduce bias, while conditioning on a collider can introduce bias?
+2. Why does analyzing only observed EDSS values condition on the visit indicator?
+3. Can the observed data alone show that the visit mechanism is MAR? Why or why not?
+4. Which methods in the later practicals address measured treatment confounding and missing visits under MAR?

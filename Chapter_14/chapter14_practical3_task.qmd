@@ -1,0 +1,100 @@
+---
+title: "Practical 3: Complete case analysis"
+subtitle: "A weighted reference estimate and the observed month-60 cases"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+    code-copy: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+::: {.callout-note title="How to use this practical"}
+Work through both analyses before opening the [worked solution](chapter14_practical3_solution.qmd). The complete-outcome file is provided here only to define a reference estimate in this simulated example. In an applied study, outcomes missing because of missed visits would not be available.
+:::
+
+This practical starts the treatment-effect analyses. First, estimate the month-60 effect using the complete simulated dataset as a reference. Then repeat the IPTW analysis using only patients with observed month-60 EDSS (complete-case analysis). Later practicals introduce methods for addressing missing outcomes.
+
+The outcome is EDSS at month 60, and the contrast is the marginal mean under DMF minus the marginal mean under TERI. Treatment is not randomized in this dataset, so we use inverse probability of treatment weights (IPTW). The propensity score estimates each patient's probability of receiving their observed treatment from measured baseline covariates. Weighting gives greater influence to patients whose treatment was less likely given those covariates, aiming to make the treatment groups more comparable on measured factors. This approach requires adequate overlap and no important unmeasured confounding.
+
+## Learning objectives
+
+- Explain why IPTW is used to estimate a marginal treatment effect in this observational dataset.
+- Reproduce the reference weighted estimate using complete month-60 outcomes.
+- Repeat the analysis among observed month-60 cases and compare the estimate and confidence interval.
+- Recognize that treatment weighting alone does not correct selection caused by missing outcomes.
+
+# 1. Complete-data reference estimate
+
+Use the supplied complete simulated dataset to estimate the treatment propensity score from age, sex, and baseline EDSS, then fit a treatment-only weighted outcome model for the marginal month-60 contrast.
+
+```{r}
+#| eval: false
+# Step 1: load the complete simulated dataset and select month 60.
+complete <- readRDS("data/chapter14_complete_data.rds")
+original60 <- subset(complete, time_month == 60)
+
+# Step 2: estimate each patient's treatment probability from measured baseline covariates.
+ps_model_original <- glm(
+  treat_dmf ~ age + sex + edss0,
+  family = binomial(), data = original60
+)
+ps_original <- predict(ps_model_original, type = "response")
+
+# Step 3: calculate inverse-probability-of-treatment weights.
+original60$ipt <- ifelse(
+  original60$treat_dmf == 1,
+  1 / ps_original,
+  1 / (1 - ps_original)
+)
+
+# Step 4: estimate the weighted marginal mean difference and its 95% CI.
+fit_original <- lm(edss_true ~ treat_dmf, weights = ipt, data = original60)
+confint(fit_original)["treat_dmf", ]
+coef(fit_original)["treat_dmf"]
+```
+
+**Tasks:** Report the IPTW estimate and its 95% confidence interval. Explain why treatment weights are used here and what measured baseline characteristics the propensity model includes.
+
+# 2. Complete-case analysis
+
+Now restrict the month-60 analysis to patients with an observed EDSS, refit the propensity score model in this analysis sample, and repeat the same weighting and outcome-regression steps. The outcome variable is `edss`, which is available for these observed cases.
+
+```{r}
+#| eval: false
+# Step 1: load the incomplete data and retain observed month-60 outcomes.
+observed <- readRDS("data/chapter14_observed_data.rds")
+cc60 <- subset(observed, time_month == 60 & visit == 1 & !is.na(edss))
+
+# Step 2: estimate treatment probabilities among these complete cases.
+ps_model_cc <- glm(
+  treat_dmf ~ age + sex + edss0,
+  family = binomial(), data = cc60
+)
+ps_cc <- predict(ps_model_cc, type = "response")
+
+# Step 3: calculate inverse-probability-of-treatment weights.
+cc60$ipt <- ifelse(
+  cc60$treat_dmf == 1,
+  1 / ps_cc,
+  1 / (1 - ps_cc)
+)
+
+# Step 4: estimate the weighted marginal mean difference and its 95% CI.
+fit_cc <- lm(edss ~ treat_dmf, weights = ipt, data = cc60)
+confint(fit_cc)["treat_dmf", ]
+coef(fit_cc)["treat_dmf"]
+```
+
+**Tasks:** Report the complete-case IPTW estimate and its 95% confidence interval. Compare it with the reference estimate. Which population does the complete-case analysis directly describe, and does treatment weighting alone correct for missing month-60 outcomes?
+
+**Questions for discussion:**
+
+1. What baseline factors are included in the treatment propensity score, and what is the purpose of the weights?
+2. How do the complete-case estimate and confidence interval compare with the reference result?
+3. Why can IPTW for treatment fail to remove bias caused by restricting the analysis to observed month-60 outcomes?

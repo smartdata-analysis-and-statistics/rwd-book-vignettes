@@ -1,0 +1,111 @@
+---
+title: "Practical 1: Causal structures for longitudinal data — solution"
+subtitle: "Worked examples using generic and simulation-specific DAGs"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+    code-copy: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+::: {.callout-note title="How to use this solution"}
+This solution follows the [Practical 1 task](chapter14_practical1_task.qmd). The generic diagrams introduce the concepts; the final section maps them to the simulated DMF/TERI and EDSS example.
+:::
+
+Chapter 14 examines how irregular or informative visits can bias longitudinal treatment-effect estimates, and introduces weighting and multilevel multiple imputation to address these problems.
+
+![Data-generating DAG for the practical dataset.](figures/chapter14_dag_data_generating.svg){width=95%}
+
+These practicals apply the methods to simulated DMF-versus-TERI data with repeated EDSS over five years. In the teaching dataset, pre-treatment EDSS₀ affects both treatment assignment and later EDSS; center affects baseline and follow-up EDSS. EDSS is recorded at observed visits, with observation MAR conditional on treatment, scheduled time, age, sex, and EDSS₀. Complete trajectories provide a simulation benchmark, while the learner dataset contains only observed EDSS. The original source simulation’s treatment-allocation output, based on age and sex, is preserved separately.
+
+In Practical 1, we introduce the causal terminology used throughout the later practicals: confounding, collider bias, longitudinal dependence, and missing-data mechanisms.
+
+## Learning objectives
+
+- Recognize confounders, colliders, longitudinal dependence, and MAR in generic DAGs.
+- Explain the effect of conditioning on the relevant causal paths.
+- Map each structure to the simulated DMF/TERI and EDSS variables using focused DAGs.
+- Connect the DAG structures to the adjustment and missing-data methods used later.
+
+## 1. Confounding
+
+![Generic confounding structure.](figures/chapter14_confounding_structure.svg){width=85%}
+
+A confounder is a common cause of exposure and outcome, with arrows pointing from the confounder to both. The resulting open backdoor path can make the exposure–outcome association differ from the causal effect. Adjusting for an appropriately measured confounder can block this path, assuming the causal model and adjustment set are suitable.
+
+## 2. Collider bias
+
+![Generic collider structure.](figures/chapter14_collider_structure.svg){width=85%}
+
+A collider is a common effect, with arrows pointing into it. The path through a collider is closed by default. Conditioning on the collider (or its descendant) can open the path and induce a noncausal association between its causes. The correct adjustment decision depends on the full DAG and estimand; “never adjust for a collider” is a useful caution, not a substitute for examining the specific causal structure.
+
+## 3. Longitudinal dependence
+
+![Generic longitudinal dependence structure.](figures/chapter14_longitudinal_structure.svg){width=85%}
+
+Repeated outcomes from the same person are related. An earlier outcome often helps predict a later one, so analysis methods should account for within-person dependence. Dependence alone does not create a treatment–outcome backdoor path.
+
+## 4–5. MAR and MNAR
+
+![Generic MAR structure.](figures/chapter14_mar_structure.svg){width=90%}
+
+![Generic MNAR structure.](figures/chapter14_mnar_structure.svg){width=90%}
+
+Under MAR, observation can depend on observed variables, but not additionally on the missing outcome after conditioning on observed information. Under MNAR, the missing outcome itself also affects its probability of being observed. MAR is not generally testable from the observed data alone.
+
+## Apply the structures to the practical data
+
+### Suggested specific DAGs and answers
+
+1. **Confounding:** In the practical-ready teaching dataset, one specific fork is `DMF/TERI ← EDSS₀ → later EDSS`. EDSS₀ is a confounder because the adapted treatment mechanism makes it affect treatment assignment and it also predicts later EDSS. Age and sex are additional common causes of treatment and later EDSS. Center affects EDSS₀ and later EDSS, so it can be associated with treatment through EDSS₀ even though it has no direct term in the treatment model. Adjusting the treatment propensity model for EDSS₀ blocks this measured backdoor pathway. This is a deliberate teaching adaptation: the original `sim.r` treatment-allocation function uses age and sex only, and its output is preserved separately.
+
+   ![Simulation-specific confounding DAG for pre-treatment EDSS.](figures/chapter14_solution_confounding_edss.svg){width=80%}
+
+   ![Simulation-specific confounding DAG for age.](figures/chapter14_solution_confounding_age.svg){width=80%}
+
+2. **Collider and selection:** Follow-up visit `Vₜ` is caused by treatment, observed baseline causes `C` (age, sex, and pre-treatment EDSS), and time. Restricting the analysis to observed EDSS conditions on `Vₜ = 1`, opening the path through those baseline causes to later EDSS.
+
+   ![Simulation-specific collider DAG: conditioning on the visit opens the selection path through baseline causes to later EDSS.](figures/chapter14_solution_collider_selection.svg){width=90%}
+
+   The conditioned node is `Vₜ`.
+
+   **Why does EDSS₀ count as a confounder here, and is that true in the original `sim.r` treatment mechanism?**
+   In the practical-ready teaching data, EDSS₀ is generated before treatment and is used in the treatment-allocation model; it also predicts later EDSS. It is therefore a confounder by construction. The original `sim.r` allocation function uses age and sex only, so EDSS₀ is not a cause of treatment under that source mechanism. The practical-ready version changes this one feature to make treatment confounding explicit for teaching.
+
+3. **Longitudinal dependence:** The full simulation generates correlated residual trajectories and patient-specific slopes. The diagram below is a simplified representation of that within-person dependence; the generator does not literally fit each EDSS value as a regression on the previous observed value.
+
+   ![Longitudinal dependence between EDSS measurements in the same patient.](figures/chapter14_solution_longitudinal.svg){width=90%}
+
+4. **MAR:** In the practical-ready simulation, visits depend on observed treatment, age, sex, pre-treatment EDSS, and time. Center is associated with visits through its effect on baseline EDSS, but has no additional direct term once those predictors are given. Current unobserved EDSS does not determine the visit indicator, so the mechanism is MAR conditional on the observed predictors.
+
+   ![Simulation-specific MAR DAG: treatment, observed baseline causes, and time predict attendance, while current unobserved EDSS does not.](figures/chapter14_solution_mar.svg){width=95%}
+
+   The MNAR alternative adds an arrow from current EDSS to the visit indicator. Then the unobserved outcome itself helps determine whether it is measured:
+
+   ![Hypothetical MNAR DAG with a current EDSS to visit arrow.](figures/chapter14_solution_mnar.svg){width=95%}
+
+5. **Analysis implications:** Treatment weighting addresses measured baseline confounding under the specified treatment model and positivity. Visit weighting and imputation address missing outcomes under their respective model assumptions; in this practical, both rely on MAR conditional on included observed predictors. Complete-case analysis alone does not correct selection into visits.
+
+## Questions for discussion: suggested answers
+
+::: {.callout-tip title="Questions for discussion — suggested answers"}
+
+**Why can adjusting for a confounder reduce bias, while conditioning on a collider can introduce bias?**  
+Adjusting for a confounder can block an open backdoor path. Conditioning on a collider can open a path that was closed, creating a noncausal association.
+
+**Why does analyzing only observed EDSS values condition on the visit indicator?**  
+A complete-case analysis includes only records where EDSS was observed. In this practical, that means selecting rows with `Vₜ = 1`.
+
+**Can the observed data alone show that the visit mechanism is MAR? Why or why not?**  
+No. The observed data do not reveal the values that are missing, so MAR generally cannot be distinguished from MNAR without additional assumptions or information.
+
+**Which methods in the later practicals address measured treatment confounding and missing visits under MAR?**  
+IPTW addresses measured treatment confounding. Inverse visit-probability weighting and multiple imputation address incomplete outcomes under MAR and their respective model assumptions.
+
+:::

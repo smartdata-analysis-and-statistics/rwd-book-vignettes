@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="710" viewBox="0 0 1180 710" role="img" aria-labelledby="title desc">
+  <title id="title">Data-generating DAG for the Chapter 14 teaching practicals</title>
+  <desc id="desc">Age and sex, center, and pre-treatment EDSS affect later EDSS. Age, sex, and pre-treatment EDSS affect treatment assignment, making baseline EDSS a confounder in this teaching adaptation. Treatment, age, sex, baseline EDSS, and time affect visit attendance. Recorded EDSS requires both a later EDSS value and an observed visit.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="10" refX="10" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L11,5 L0,10 z" fill="#34495e"/></marker>
+    <style>
+      .node { stroke:#34495e; stroke-width:2.4; rx:17; }
+      .label { font:600 20px Arial,sans-serif; fill:#17212b; text-anchor:middle; }
+      .sub { font:15px Arial,sans-serif; fill:#34495e; text-anchor:middle; }
+      .edge { fill:none; stroke:#34495e; stroke-width:2.8; marker-end:url(#arrow); stroke-linecap:round; }
+      .note { font:15px Arial,sans-serif; fill:#43515c; text-anchor:middle; }
+    </style>
+  </defs>
+  <rect width="1180" height="710" fill="#fff"/>
+  <text x="590" y="38" class="label" style="font-size:26px">Data-generating structure for the practical dataset</text>
+  <text x="590" y="67" class="sub">Treatment: DMF compared with TERI · Outcome: repeated EDSS</text>
+
+  <!-- Arrows are routed through open space and end at the border of each node. -->
+  <!-- Baseline causes and center effects -->
+  <path class="edge" d="M270 133 C320 165 365 215 420 268"/>
+  <path class="edge" d="M530 160 L530 250"/>
+  <path class="edge" d="M245 160 C325 225 330 315 180 385"/>
+  <path class="edge" d="M270 85 C430 5 720 10 930 270"/>
+  <path class="edge" d="M630 115 C750 125 815 190 870 280"/>
+  <path class="edge" d="M640 285 C720 270 795 275 870 300"/>
+  <!-- Treatment assignment and outcome -->
+  <path class="edge" d="M420 300 C355 330 320 385 270 425"/>
+  <path class="edge" d="M270 420 C470 455 700 420 870 340"/>
+  <!-- Attendance predictors -->
+  <path class="edge" d="M70 150 C20 260 15 430 25 520 C150 565 340 550 460 520"/>
+  <path class="edge" d="M530 330 L530 460"/>
+  <path class="edge" d="M270 433 C335 455 395 480 460 500"/>
+  <path class="edge" d="M270 650 C350 635 420 575 470 530"/>
+  <!-- Time affects the longitudinal outcome and visit opportunity. -->
+  <path class="edge" d="M270 665 C510 710 790 620 875 360"/>
+  <!-- A record is present only when the outcome exists and its visit is observed. -->
+  <path class="edge" d="M970 360 L970 440"/>
+  <path class="edge" d="M660 500 C750 500 810 500 870 500"/>
+
+  <rect class="node" x="70" y="75" width="200" height="85" fill="#fff0c7"/>
+  <text class="label" x="170" y="111">Age and sex</text>
+  <text class="sub" x="170" y="138">measured before treatment</text>
+
+  <rect class="node" x="430" y="75" width="200" height="85" fill="#e5e7eb"/>
+  <text class="label" x="530" y="111">Center ID</text>
+  <text class="sub" x="530" y="138">shared EDSS effect</text>
+
+  <rect class="node" x="420" y="250" width="220" height="80" fill="#fff0cf"/>
+  <text class="label" x="530" y="285">Baseline EDSS₀</text>
+  <text class="sub" x="530" y="310">measured before treatment</text>
+
+  <rect class="node" x="70" y="385" width="200" height="85" fill="#d9eaff"/>
+  <text class="label" x="170" y="421">Treatment</text>
+  <text class="sub" x="170" y="448">DMF / TERI</text>
+
+  <rect class="node" x="870" y="270" width="200" height="90" fill="#e7f4ed"/>
+  <text class="label" x="970" y="307">EDSS at time t</text>
+  <text class="sub" x="970" y="335">under assigned treatment</text>
+
+  <rect class="node" x="460" y="460" width="200" height="80" fill="#f4dada"/>
+  <text class="label" x="560" y="494">Visit observed</text>
+  <text class="sub" x="560" y="520">Vₜ = 1</text>
+
+  <rect class="node" x="870" y="440" width="200" height="80" fill="#e5e7eb"/>
+  <text class="label" x="970" y="474">Recorded EDSS</text>
+  <text class="sub" x="970" y="500">requires Vₜ = 1 and Yₜ</text>
+
+  <rect class="node" x="70" y="610" width="200" height="80" fill="#e5e7eb"/>
+  <text class="label" x="170" y="645">Time</text>
+  <text class="sub" x="170" y="671">follow-up month</text>
+
+</svg>

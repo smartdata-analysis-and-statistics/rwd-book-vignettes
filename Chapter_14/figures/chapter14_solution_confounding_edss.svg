@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="430" viewBox="0 0 900 430" role="img" aria-labelledby="title desc">
+  <title id="title">Center and baseline EDSS in treatment confounding</title>
+  <desc id="desc">Center affects baseline EDSS and later EDSS. Baseline EDSS affects treatment and later EDSS. Adjusting for baseline EDSS blocks the measured backdoor path from treatment through baseline EDSS to later EDSS, including the path originating at center.</desc>
+  <defs>
+    <marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#34495e"/></marker>
+    <style>.n{stroke:#34495e;stroke-width:2;rx:15}.h{font:600 19px Arial,sans-serif;fill:#17212b;text-anchor:middle}.s{font:15px Arial,sans-serif;fill:#34495e;text-anchor:middle}.e{fill:none;stroke:#34495e;stroke-width:3;marker-end:url(#a)}</style>
+  </defs>
+  <rect width="900" height="430" fill="white"/>
+  <text x="450" y="36" class="h" style="font-size:24px">Center, baseline EDSS, and treatment</text>
+  <path class="e" d="M450 125 L450 180"/>
+  <path class="e" d="M365 220 C300 255 245 285 220 315"/>
+  <path class="e" d="M535 220 C600 255 655 285 680 315"/>
+  <path class="e" d="M515 115 C625 145 715 220 735 315"/>
+  <rect class="n" x="350" y="65" width="200" height="60" fill="#f0eafa"/>
+  <text class="h" x="450" y="92">Center ID</text><text class="s" x="450" y="114">shared EDSS effect</text>
+  <rect class="n" x="350" y="180" width="200" height="70" fill="#fff1cf"/>
+  <text class="h" x="450" y="209">Pre-treatment EDSS₀</text><text class="s" x="450" y="233">center-related baseline prognosis</text>
+  <rect class="n" x="90" y="315" width="240" height="65" fill="#e9f1fb"/>
+  <text class="h" x="210" y="344">Treatment</text><text class="s" x="210" y="367">DMF vs TERI</text>
+  <rect class="n" x="570" y="315" width="240" height="65" fill="#e7f4ed"/>
+  <text class="h" x="690" y="344">Later outcome</text><text class="s" x="690" y="367">EDSS at time t</text>
+  <text class="s" x="450" y="410" fill="#8b4a00">Adjusting for EDSS₀ blocks Treatment ← EDSS₀ → Later EDSS and the path through Center.</text>
+</svg>

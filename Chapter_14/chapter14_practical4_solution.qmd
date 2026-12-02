@@ -1,0 +1,108 @@
+---
+title: "Practical 4: Doubly-weighted marginal treatment effect — solution"
+subtitle: "Worked solution"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+    code-copy: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+This solution follows the [learner task](chapter14_practical4_task.qmd) and the doubly weighted approach of [Coulombe et al. (2021)](https://doi.org/10.1111/biom.13285). IPTW addresses measured treatment confounding; IIVW weights observed EDSS by the inverse fitted probability of observation. A treatment-only weighted regression estimates the marginal DMF-minus-TERI contrast at month 60. The estimator combines two weights and is not doubly robust.
+
+## Learning objectives
+
+- Explain the separate roles of IPTW and IIVW in the doubly weighted estimator.
+- Reproduce the marginal month-60 estimates using the specified risk set and observed outcomes.
+- Interpret the combined weighted estimate and its center-bootstrap confidence interval.
+- State the assumptions needed for treatment and visit weighting to support a causal interpretation.
+
+## Month-60 treatment effect
+
+The chapter filters to month 60 before fitting both probability models. Thus both models use one row per patient from the month-60 risk set, including patients with missing EDSS; only the outcome regressions use observed EDSS. The time-invariant treatment and baseline covariates are the same as at baseline, so fitting the treatment model on this filtered dataset gives the same covariate information. We use stabilized treatment weights and inverse fitted visit probabilities.
+
+```{r}
+#| eval: true
+# Step 1: load the incomplete data and center-bootstrap helper.
+dat <- readRDS("data/chapter14_observed_data.rds")
+source("chapter14_helpers.R")
+
+# Step 2: select one month-60 row per patient, including missing outcomes.
+month60 <- subset(dat, time_month == 60)
+
+# Step 3: fit the treatment model and calculate stabilized IPTW.
+fit_treat <- glm(treat_dmf ~ age + sex + edss0,
+                 family = binomial(), data = month60)
+month60$ps <- predict(fit_treat, type = "response")
+month60$sw_treat <- ifelse(
+  month60$treat_dmf == 1,
+  mean(month60$treat_dmf) / month60$ps,
+  (1 - mean(month60$treat_dmf)) / (1 - month60$ps)
+)
+
+# Step 4: fit the visit model and calculate inverse visit weights.
+fit_visit60 <- glm(visit ~ treat_dmf + age + sex + edss0,
+                   family = binomial(), data = month60)
+month60$p_visit <- predict(fit_visit60, type = "response")
+month60$w_visit <- 1 / month60$p_visit
+
+# Step 5: multiply the weights and select observed month-60 outcomes.
+month60$w_both <- month60$sw_treat * month60$w_visit
+
+observed60 <- subset(month60, visit == 1 & !is.na(edss))
+summary(month60[c("sw_treat", "w_visit", "w_both")])
+# Step 6: fit the complete-case, IPTW, IIVW, and combined outcome models.
+fit_cc <- lm(edss ~ treat_dmf, data = observed60)
+fit_iptw <- lm(edss ~ treat_dmf, weights = sw_treat, data = observed60)
+fit_iivw <- lm(edss ~ treat_dmf, weights = w_visit, data = observed60)
+fit_both <- lm(edss ~ treat_dmf, weights = w_both, data = observed60)
+
+point_estimates <- data.frame(
+  method_key = c("complete_case", "iptw", "iivw", "combined"),
+  method = c("Complete case", "IPTW", "IIVW", "IPTW x IIVW"),
+  estimate = c(coef(fit_cc)["treat_dmf"], coef(fit_iptw)["treat_dmf"],
+               coef(fit_iivw)["treat_dmf"], coef(fit_both)["treat_dmf"])
+)
+
+# Step 7: bootstrap whole centers for percentile 95% confidence intervals.
+# The helper refits the treatment and visit models in each resample.
+ci <- bootstrap(dat, B = 500, seed = 1415)
+month60_results <- merge(
+  point_estimates,
+  ci[c("method", "lower_95", "upper_95", "successful_bootstraps")],
+  by.x = "method_key", by.y = "method", sort = FALSE
+)
+month60_results <- month60_results[c("method", "estimate", "lower_95", "upper_95",
+                                     "successful_bootstraps")]
+month60_results
+```
+
+The table reports the unweighted complete-case estimate and estimates using IPTW, IIVW, and their product, each with a center-level percentile-bootstrap 95% confidence interval. The doubly-weighted month-60 estimate is the `IPTW × IIVW` row. It targets the marginal DMF-minus-TERI mean difference in EDSS at month 60. The bootstrap resamples centers with replacement, keeps each sampled center's patients together, and refits the treatment and visit models in every replicate. The point-estimation code is shown above rather than hidden inside the helper.
+
+::: {.callout-tip title="Questions for discussion — suggested answers"}
+
+**What does each part of the doubly-weighted estimator address?**  
+IPTW reweights treatment groups to address measured baseline differences in treatment assignment. IIVW reweights observed outcomes to represent visits or patients with a lower probability of being observed. Their product targets both processes, assuming the models, positivity, and no-unmeasured-confounding conditions are adequate.
+
+**Why does the month-60 visit model use patients whose EDSS is missing?**  
+Those rows still tell us that a visit did not yield an observed EDSS. Including them lets the model estimate the probability of observation for the entire month-60 risk set. The outcome model itself can only use rows with observed EDSS.
+
+**What assumptions are needed for treatment and visit weighting to recover the target contrast?**  
+The treatment and visit models must be adequate, treatment and observation probabilities must not be near zero for relevant covariate patterns, and the measured variables must account for the important causes of treatment assignment and observation. In this practical, the visit model assumes MAR conditional on its observed predictors.
+
+**Why is current unobserved EDSS excluded from the visit model in this MAR simulation?**  
+Current EDSS is unavailable when the outcome is missing, and the simulated visit process depends on observed predictors rather than the unobserved current outcome. Using it would be infeasible for missing rows and inconsistent with the stated MAR mechanism.
+
+:::
+
+The center-level bootstrap preserves the repeated-measure structure but has only 10 clusters, so its interval should be interpreted cautiously. The weighted estimate also relies on adequate treatment and visit positivity, correctly specified probability models, and measured covariates sufficient to control treatment confounding and visit selection under MAR.
+
+## Reference
+
+Coulombe, J., Moodie, E. E. M., & Platt, R. W. (2021). Weighted regression analysis to correct for informative monitoring times and confounders in longitudinal studies. *Biometrics, 77*(1), 162–174. [https://doi.org/10.1111/biom.13285](https://doi.org/10.1111/biom.13285).

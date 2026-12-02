@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="320" viewBox="0 0 820 320" role="img" aria-labelledby="title desc">
+  <title id="title">Longitudinal dependence in the practical simulation</title>
+  <desc id="desc">EDSS measured at one time point is related to EDSS measured at a later time point for the same patient.</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#34495e"/></marker></defs>
+  <rect width="820" height="320" fill="white"/><text x="410" y="38" text-anchor="middle" font-family="Arial" font-size="24" font-weight="bold" fill="#17212b">Repeated EDSS measurements are related</text>
+  <path d="M330 150 L490 150" fill="none" stroke="#34495e" stroke-width="3" marker-end="url(#a)"/>
+  <g font-family="Arial" text-anchor="middle"><rect x="90" y="105" width="240" height="90" rx="15" fill="#e8f1fb" stroke="#4a78a8" stroke-width="2"/><text x="210" y="140" font-size="20" font-weight="bold" fill="#17212b">EDSS at time t−1</text><text x="210" y="168" font-size="15" fill="#34495e">same patient</text><rect x="490" y="105" width="240" height="90" rx="15" fill="#e7f4ed" stroke="#4c8c68" stroke-width="2"/><text x="610" y="140" font-size="20" font-weight="bold" fill="#17212b">EDSS at time t</text><text x="610" y="168" font-size="15" fill="#34495e">same patient</text><text x="410" y="250" font-size="16" fill="#455a64">This is a simplified display of the correlated trajectories in the generator.</text><text x="410" y="276" font-size="15" fill="#455a64">It does not mean each value was generated from the previous observed value.</text></g>
+</svg>

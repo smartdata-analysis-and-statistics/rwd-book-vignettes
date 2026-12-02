@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="430" viewBox="0 0 900 430" role="img" aria-labelledby="title desc">
+  <title id="title">Visit collider and selection path in the practical simulation</title>
+  <desc id="desc">Treatment and baseline age, sex, and EDSS cause attendance at a visit. Baseline causes also predict later EDSS. Center affects EDSS through baseline EDSS. Conditioning on attendance opens the noncausal selection path.</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#34495e"/></marker><style>.n{stroke:#34495e;stroke-width:2;rx:15}.h{font:600 18px Arial;fill:#17212b;text-anchor:middle}.s{font:14px Arial;fill:#34495e;text-anchor:middle}.e{fill:none;stroke:#34495e;stroke-width:3;marker-end:url(#a)}</style></defs>
+  <rect width="900" height="430" fill="white"/><text x="450" y="36" class="h" style="font-size:24px">Selection through the follow-up visit</text>
+  <path class="e" d="M225 245 C275 205 330 165 375 145"/><path class="e" d="M440 175 C438 165 432 154 425 145"/><path class="e" d="M540 220 L655 255"/>
+  <rect class="n" x="350" y="70" width="150" height="75" fill="#fce4ec" stroke="#a33b5c"/><text class="h" x="425" y="101">Visit Vₜ</text><text class="s" x="425" y="125">condition on Vₜ = 1</text>
+  <rect class="n" x="55" y="235" width="170" height="70" fill="#e9f1fb"/><text class="h" x="140" y="266">Treatment</text><text class="s" x="140" y="289">DMF vs TERI</text>
+  <rect class="n" x="340" y="175" width="200" height="90" fill="#fff1cf"/><text class="h" x="440" y="208">Baseline causes (C)</text><text class="s" x="440" y="233">age, sex, EDSS₀</text><text class="s" x="440" y="253">observed before follow-up</text>
+  <rect class="n" x="655" y="235" width="190" height="70" fill="#e7f4ed"/><text class="h" x="750" y="266">Later EDSS</text><text class="s" x="750" y="289">outcome Yₜ</text>
+  <text class="s" x="450" y="345" fill="#8b2929">Conditioning opens: Treatment → Vₜ ← C → Yₜ</text>
+  <text class="s" x="450" y="380">C groups age, sex, and EDSS₀; Center → EDSS₀ is shown in the full data-generating DAG.</text>
+</svg>

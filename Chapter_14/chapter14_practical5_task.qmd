@@ -1,0 +1,100 @@
+---
+title: "Practical 5: Multiple imputation"
+subtitle: "Recovering the full longitudinal EDSS trajectory"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+    code-copy: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+Multilevel multiple imputation (MLMI) fills in missing EDSS values while accounting for repeated visits and patient and center clustering. Estimate the treatment effect in each imputed dataset, then pool the estimates using Rubin’s rules.
+
+## Learning objectives
+
+- Describe how multilevel multiple imputation uses the repeated EDSS trajectory and clustering to address missing outcomes.
+- Prepare the full longitudinal dataset and specify the imputation model with a formula.
+- Estimate the IPTW-adjusted marginal DMF-minus-TERI contrast at month 60 in each imputed dataset.
+- Pool estimates and within-imputation variances and interpret the resulting confidence interval.
+- Compare the imputed estimate with the weighted estimates and the known simulation benchmark.
+
+## 1. Prepare and impute the full EDSS trajectory
+
+Use all scheduled visits, including those with missing EDSS. Specify fixed effects with a one-sided formula; `time` is measured in six-month units. The function accounts for patient and center clustering and within-patient dependence, and returns 10 imputed trajectories.
+
+```{r}
+#| eval: false
+# Setup: load the required packages and the imputation function.
+library(mice)
+library(nlme)
+source("mlmi.r")
+
+# Step 1: load every scheduled visit, including rows with missing EDSS.
+observed <- readRDS("data/chapter14_observed_data.rds")
+
+# Step 2: impute the full trajectory using the specified time and baseline predictors.
+imp <- impute_y_mice_3l(
+  observed,
+  formula = ~ time + time:treat_dmf + time:age + age + sex + edss0,
+  n.imp = 10,
+  seed = 1415
+)
+dim(imp)  # rows are scheduled visits; columns are imputations
+```
+
+## 2. Estimate and pool the month-60 marginal treatment effect
+
+Estimate treatment probabilities from age, sex, and baseline EDSS. Fit a treatment-only weighted model at month 60 in each imputed dataset, then pool the estimates and variances with `mice::pool.scalar()` and report a 95% CI. Compare with Practicals 3 and 4.
+
+```{r}
+#| eval: false
+# Step 1: estimate each patient's treatment probability from baseline covariates.
+fit_ps <- glm(treat_dmf ~ age + sex + edss0,
+              family = binomial(), data = observed)
+ps <- predict(fit_ps, type = "response")
+# Step 2: create inverse-probability-of-treatment weights for both arms.
+observed$ipt <- ifelse(observed$treat_dmf == 1, 1 / ps, 1 / (1 - ps))
+
+# Step 3: select the month-60 row and its corresponding treatment weight.
+month60_rows <- which(observed$time_month == 60)
+month60 <- observed[month60_rows, ]
+ipt <- observed$ipt[month60_rows]
+
+# Step 4: fit the marginal treatment-only model in each imputed dataset.
+# Save its treatment coefficient (Q) and estimated variance (U) for pooling.
+Q <- U <- numeric(ncol(imp))
+for (i in seq_len(ncol(imp))) {
+  month60$y_imp <- imp[month60_rows, i]
+  fit <- lm(y_imp ~ treat_dmf, weights = ipt, data = month60)
+  Q[i] <- coef(fit)[["treat_dmf"]]
+  U[i] <- vcov(fit)["treat_dmf", "treat_dmf"]
+}
+
+# Step 5: pool estimates and variances across imputations, then form a 95% CI.
+pooled <- mice::pool.scalar(Q = Q, U = U,
+                            n = nrow(month60), k = 2)
+critical_value <- qt(0.975, df = pooled$df)
+data.frame(
+  estimate = pooled$qbar,
+  lower_95 = pooled$qbar - critical_value * sqrt(pooled$t),
+  upper_95 = pooled$qbar + critical_value * sqrt(pooled$t)
+)
+```
+
+## 3. Compare all methods
+
+Plot the month-60 estimates and 95% CIs from Practicals 3–5: complete case, IPTW, IIVW, combined IPTW × IIVW, and MLMI. Show the known complete-data ATE as a horizontal dashed line. Briefly compare the estimates and intervals.
+
+**Questions for discussion:**
+
+1. Which method is closest to the known simulation ATE, and can this single simulation show which method performs best in repeated samples?
+2. Which assumptions are shared by weighting and imputation, and which are specific to each method?
+3. What evidence would raise concern about positivity or model misspecification?
+4. How would the analysis change if visits depended on current unobserved EDSS?
+5. Why should none of these estimates be presented as a real DMF-versus-TERI treatment effect?

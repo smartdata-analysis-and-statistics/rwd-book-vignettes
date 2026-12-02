@@ -1,0 +1,11 @@
+/.quarto/
+**/*.quarto_ipynb
+/_site/
+/_freeze/
+/.DS_Store
+/chapter14_summary.html
+/Chapter_14.pdf
+/data/chapter14_sim_data_complete.rds
+/data/chapter14_sim_data_visit.rds
+/data/chapter14_visit_rate_diagnostics.csv
+/chapter14_practical6_solution_files/

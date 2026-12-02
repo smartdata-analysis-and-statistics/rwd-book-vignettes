@@ -245,15 +245,20 @@
       const isChapter7Practical = /\/Chapter_7\//.test(window.location.pathname);
       const isChapter8Practical = /\/Chapter_8\//.test(window.location.pathname);
       const isChapter8ProjectPreview = /\/Chapter_8\/_site\//.test(window.location.pathname);
+      const isChapter14ProjectPreview = /\/Chapter_14\/_site\//.test(window.location.pathname);
       // Chapter 7 and Chapter 8 pages are one folder below the site root;
       // Chapter 10 practicals are two folders below it.
       logoImage.src = isNestedPractical
         ? '../../sdas_large.png'
+        : isChapter14ProjectPreview
+          ? '../../sdas_large.png'
         : isChapter8ProjectPreview
           ? 'sdas_large.png'
           : (isChapter7Practical || isChapter8Practical)
           ? '../sdas_large.png'
-          : 'sdas_large.png';
+          : /\/Chapter_14\//.test(window.location.pathname)
+            ? '../sdas_large.png'
+            : 'sdas_large.png';
 
       document.body.classList.toggle('sdas-index', isIndex);
       document.body.classList.toggle('sdas-practical', !isIndex);

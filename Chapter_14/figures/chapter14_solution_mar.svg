@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="390" viewBox="0 0 900 390" role="img" aria-labelledby="title desc">
+  <title id="title">MAR visit structure in the practical simulation</title>
+  <desc id="desc">Observed treatment, baseline age, sex, EDSS, and time predict attendance. Center is associated with attendance through baseline EDSS, but has no additional direct term after conditioning on observed baseline predictors. Latent current EDSS does not predict attendance. The recorded outcome requires both the latent outcome and an observed visit.</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0 L10 4 L0 8 Z" fill="#34495e"/></marker><style>.n{stroke:#34495e;stroke-width:2;rx:14}.h{font:600 17px Arial;fill:#17212b;text-anchor:middle}.s{font:14px Arial;fill:#34495e;text-anchor:middle}.e{fill:none;stroke:#34495e;stroke-width:2.7;marker-end:url(#a)}</style></defs>
+  <rect width="900" height="390" fill="white"/><text x="450" y="36" class="h" style="font-size:24px">MAR in the practical simulation</text>
+  <path class="e" d="M265 105 C300 110 325 125 360 145"/><path class="e" d="M265 190 L360 170"/><path class="e" d="M265 280 C305 240 325 205 360 180"/>
+  <path class="e" d="M747 175 L747 205"/><path class="e" d="M520 180 C570 200 600 215 640 225"/>
+  <rect class="n" x="45" y="70" width="220" height="70" fill="#fff1cf"/><text class="h" x="155" y="99">Observed baseline C</text><text class="s" x="155" y="121">age, sex, EDSS₀</text>
+  <rect class="n" x="45" y="160" width="220" height="60" fill="#e9f1fb"/><text class="h" x="155" y="196">Treatment (DMF / TERI)</text>
+  <rect class="n" x="45" y="250" width="220" height="60" fill="#f4f4f4"/><text class="h" x="155" y="286">Follow-up time t</text>
+  <rect class="n" x="360" y="115" width="160" height="85" fill="#fce4ec" stroke="#a33b5c"/><text class="h" x="440" y="150">Visit Vₜ</text><text class="s" x="440" y="176">probability modeled</text>
+  <rect class="n" x="640" y="105" width="215" height="70" fill="#e8f1fb"/><text class="h" x="747" y="135">Latent EDSS Yₜ</text><text class="s" x="747" y="157">exists if missing or observed</text>
+  <rect class="n" x="640" y="205" width="215" height="70" fill="#e7f4ed"/><text class="h" x="747" y="235">Recorded EDSS</text><text class="s" x="747" y="257">only when Vₜ = 1</text>
+  <text x="450" y="350" class="s" fill="#455a64">Center's association with Vₜ is carried through EDSS₀ within C; there is no direct center term.</text>
+</svg>

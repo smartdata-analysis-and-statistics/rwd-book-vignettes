@@ -204,10 +204,18 @@ ggplot(missing_by_time, aes(time_month, missing_percent, color = treatment,
   theme_minimal()
 ```
 
+Missing follow-up data can form three patterns:
+
+- **No missing values:** EDSS is recorded at every scheduled follow-up time.
+- **Monotone missingness:** after a patient's first missed visit, all later follow-up EDSS values are missing.
+- **Intermittent missingness:** a patient has at least one missed visit followed by a later observed EDSS.
+
+The next figure shows one patient from each pattern. Gaps mark missed visits, and lines do not connect across those visits.
+
 ```{r}
 #| eval: true
 #| fig-width: 10
-#| fig-height: 5
+#| fig-height: 8
 # Step 1: split follow-up rows into patient-specific visit sequences.
 patient_rows <- split(followup, followup$id)
 # Step 2: classify each sequence as complete, monotone, or intermittent.
@@ -220,10 +228,45 @@ patient_pattern <- do.call(rbind, lapply(patient_rows, function(patient_data) {
   } else {
     "Intermittent"
   }
-  data.frame(treatment = as.character(patient_data$treatment[1]),
+  data.frame(id = patient_data$id[1],
+             treatment = as.character(patient_data$treatment[1]),
              pattern = pattern)
 }))
-# Step 3: calculate each pattern's share within treatment group.
+
+# Step 3: select one example patient from each missingness pattern.
+example_patients <- patient_pattern |>
+  dplyr::group_by(pattern) |>
+  dplyr::slice(1) |>
+  dplyr::ungroup()
+trajectory_data <- dplyr::inner_join(
+  followup, example_patients[, c("id", "pattern")], by = "id"
+)
+trajectory_data$pattern <- factor(
+  trajectory_data$pattern,
+  levels = c("No missed visits", "Monotone", "Intermittent"),
+  labels = c("No missing values", "Monotone missingness",
+             "Intermittent missingness")
+)
+# Split observed EDSS into uninterrupted line segments so lines stop at missing visits.
+trajectory_data$segment <- ave(
+  trajectory_data$missing_edss, trajectory_data$id,
+  FUN = function(x) cumsum(x)
+)
+observed_trajectory <- subset(trajectory_data, missing_edss == 0)
+
+# Step 4: show one patient's observed trajectory in each pattern.
+ggplot(trajectory_data, aes(time_month, edss)) +
+  geom_line(data = observed_trajectory,
+            aes(group = interaction(id, segment)), color = "#26476b",
+            linewidth = 0.8) +
+  geom_point(data = observed_trajectory, color = "#26476b", size = 1.8) +
+  facet_wrap(~ pattern, ncol = 1) +
+  scale_x_continuous(breaks = sort(unique(followup$time_month))) +
+  labs(x = "Follow-up time (months)", y = "EDSS",
+       title = "Example patient trajectories by missingness pattern") +
+  theme_minimal()
+
+# Step 5: calculate each pattern's share within treatment group.
 pattern_share <- as.data.frame(prop.table(
   table(patient_pattern$pattern, patient_pattern$treatment), margin = 2
 ))
@@ -233,7 +276,7 @@ pattern_share$pattern <- factor(
   levels = c("No missed visits", "Monotone", "Intermittent")
 )
 
-# Step 4: plot the distribution of patient-level missingness patterns.
+# Step 6: plot the distribution of patient-level missingness patterns.
 ggplot(pattern_share, aes(pattern, 100 * proportion, fill = treatment)) +
   geom_col(position = "dodge") +
   scale_fill_manual(values = treatment_palette) +
@@ -244,7 +287,8 @@ ggplot(pattern_share, aes(pattern, 100 * proportion, fill = treatment)) +
   )) +
   coord_cartesian(ylim = c(0, 100)) +
   labs(x = "Follow-up missingness pattern",
-       y = "Patients within treatment group (%)", fill = "Treatment",
+       y = "Patients (%)", fill = "Treatment",
+       subtitle = "Percentages calculated within each treatment group",
        title = "Patient-level missingness") +
   theme_minimal()
 ```

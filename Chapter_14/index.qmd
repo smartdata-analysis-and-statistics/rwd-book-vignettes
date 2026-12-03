@@ -28,8 +28,8 @@ Start with Practical 1 to learn how to read the causal structures, then complete
 | 1 | Causal structures in the data-generating DAG | [Task](chapter14_practical1_task.qmd) | [Solution](chapter14_practical1_solution.qmd) |
 | 2 | Data exploration | [Task](chapter14_practical2_task.qmd) | [Solution](chapter14_practical2_solution.qmd) |
 | 3 | Complete case analysis | [Task](chapter14_practical3_task.qmd) | [Solution](chapter14_practical3_solution.qmd) |
-| 4 | Doubly-weighted marginal treatment effect | [Task](chapter14_practical4_task.qmd) | [Solution](chapter14_practical4_solution.qmd) |
-| 5 | Multiple imputation and comparison of methods | [Task](chapter14_practical5_task.qmd) | [Solution](chapter14_practical5_solution.qmd) |
+| 4 | Multiple imputation | [Task](chapter14_practical4_task.qmd) | [Solution](chapter14_practical4_solution.qmd) |
+| 5 | Doubly-weighted approach and method comparison | [Task](chapter14_practical5_task.qmd) | [Solution](chapter14_practical5_solution.qmd) |
 
 ## Data used in the practicals
 
@@ -39,4 +39,4 @@ Start with Practical 1 to learn how to read the causal structures, then complete
 ## Functions used in the practicals
 
 - [`chapter14_helpers.R`](chapter14_helpers.R) contains the bootstrap function used for confidence intervals in the weighted analyses.
-- [`mlmi.r`](mlmi.r) contains the multilevel longitudinal imputation function used in Practical 5.
+- [`mlmi.r`](mlmi.r) contains the multilevel longitudinal imputation function used in Practical 4.

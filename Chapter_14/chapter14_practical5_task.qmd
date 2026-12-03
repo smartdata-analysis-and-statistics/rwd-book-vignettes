@@ -1,6 +1,6 @@
 ---
-title: "Practical 5: Multiple imputation"
-subtitle: "Recovering the full longitudinal EDSS trajectory"
+title: "Practical 5: Doubly-weighted approach"
+subtitle: "Combining treatment and visit weights"
 format:
   html:
     toc: true
@@ -14,87 +14,97 @@ execute:
   message: false
 ---
 
-Multilevel multiple imputation (MLMI) fills in missing EDSS values while accounting for repeated visits and patient and center clustering. Estimate the treatment effect in each imputed dataset, then pool the estimates using Rubin’s rules.
+::: {.callout-note title="How to use this practical"}
+Complete the month-60 analysis before opening the [worked solution](chapter14_practical5_solution.qmd).
+:::
+
+Multiple imputation, introduced in Practical 4, is one way to handle missing EDSS. An alternative is the doubly weighted method of [Coulombe et al. (2021)](https://doi.org/10.1111/biom.13285). It combines inverse probability of treatment weights (IPTW) for measured treatment confounding with inverse intensity of visit weights (IIVW) for selective outcome observation, then fits a treatment-only weighted regression to estimate the month-60 marginal DMF-minus-TERI EDSS difference. The visit model uses treatment, age, sex, and pre-treatment EDSS, following the [Chapter 14 implementation](https://smartdata-analysis-and-statistics.github.io/comparative-effectiveness/chapters/chapter_14.html#doubly-weighted-marginal-treatment-effect). “Doubly weighted” refers to the two weights; it does not mean doubly robust.
 
 ## Learning objectives
 
-- Describe how multilevel multiple imputation uses the repeated EDSS trajectory and clustering to address missing outcomes.
-- Prepare the full longitudinal dataset and specify the imputation model with a formula.
-- Estimate the IPTW-adjusted marginal DMF-minus-TERI contrast at month 60 in each imputed dataset.
-- Pool estimates and within-imputation variances and interpret the resulting confidence interval.
-- Compare the imputed estimate with the weighted estimates and the known simulation benchmark.
+- Explain how IPTW and inverse visit-observation weighting address distinct sources of bias.
+- Construct the month-60 treatment and visit models using the full month-60 risk set.
+- Estimate complete-case, IPTW, IIVW, and combined IPTW × IIVW marginal contrasts.
+- Interpret center-bootstrap confidence intervals and state key positivity and model assumptions.
+- Compare the weighted estimates with multiple imputation and the complete-data simulation reference.
 
-## 1. Prepare and impute the full EDSS trajectory
+## Estimate the month-60 treatment effect
 
-Use all scheduled visits, including those with missing EDSS. Specify fixed effects with a one-sided formula; `time` is measured in six-month units. The function accounts for patient and center clustering and within-patient dependence, and returns 10 imputed trajectories.
-
-```{r}
-#| eval: false
-# Setup: load the required packages and the imputation function.
-library(mice)
-library(nlme)
-source("mlmi.r")
-
-# Step 1: load every scheduled visit, including rows with missing EDSS.
-observed <- readRDS("data/chapter14_observed_data.rds")
-
-# Step 2: impute the full trajectory using the specified time and baseline predictors.
-imp <- impute_y_mice_3l(
-  observed,
-  formula = ~ time + time:treat_dmf + time:age + age + sex + edss0,
-  n.imp = 10,
-  seed = 1415
-)
-dim(imp)  # rows are scheduled visits; columns are imputations
-```
-
-## 2. Estimate and pool the month-60 marginal treatment effect
-
-Estimate treatment probabilities from age, sex, and baseline EDSS. Fit a treatment-only weighted model at month 60 in each imputed dataset, then pool the estimates and variances with `mice::pool.scalar()` and report a 95% CI. Compare with Practicals 3 and 4.
+Restrict the data to the month-60 row for each patient. Fit both the treatment and visit models in this month-60 dataset, including all patients whose EDSS is observed or missing. Among observed outcomes, compare the unweighted complete-case estimate, IPTW, IIVW, and IPTW × IIVW. Inspect the weights and use a center-level bootstrap to obtain 95% confidence intervals.
 
 ```{r}
 #| eval: false
-# Step 1: estimate each patient's treatment probability from baseline covariates.
-fit_ps <- glm(treat_dmf ~ age + sex + edss0,
-              family = binomial(), data = observed)
-ps <- predict(fit_ps, type = "response")
-# Step 2: create inverse-probability-of-treatment weights for both arms.
-observed$ipt <- ifelse(observed$treat_dmf == 1, 1 / ps, 1 / (1 - ps))
+# Step 1: load the incomplete data and bootstrap helper.
+dat <- readRDS("data/chapter14_observed_data.rds")
+source("chapter14_helpers.R")
+# Step 2: select one month-60 record per patient, including missing outcomes.
+month60 <- subset(dat, time_month == 60)
 
-# Step 3: select the month-60 row and its corresponding treatment weight.
-month60_rows <- which(observed$time_month == 60)
-month60 <- observed[month60_rows, ]
-ipt <- observed$ipt[month60_rows]
-
-# Step 4: fit the marginal treatment-only model in each imputed dataset.
-# Save its treatment coefficient (Q) and estimated variance (U) for pooling.
-Q <- U <- numeric(ncol(imp))
-for (i in seq_len(ncol(imp))) {
-  month60$y_imp <- imp[month60_rows, i]
-  fit <- lm(y_imp ~ treat_dmf, weights = ipt, data = month60)
-  Q[i] <- coef(fit)[["treat_dmf"]]
-  U[i] <- vcov(fit)["treat_dmf", "treat_dmf"]
-}
-
-# Step 5: pool estimates and variances across imputations, then form a 95% CI.
-pooled <- mice::pool.scalar(Q = Q, U = U,
-                            n = nrow(month60), k = 2)
-critical_value <- qt(0.975, df = pooled$df)
-data.frame(
-  estimate = pooled$qbar,
-  lower_95 = pooled$qbar - critical_value * sqrt(pooled$t),
-  upper_95 = pooled$qbar + critical_value * sqrt(pooled$t)
+# Step 3: estimate treatment probabilities and calculate stabilized IPTW.
+fit_treat <- glm(treat_dmf ~ age + sex + edss0,
+                 family = binomial(), data = month60)
+month60$ps <- predict(fit_treat, type = "response")
+month60$sw_treat <- ifelse(
+  month60$treat_dmf == 1,
+  mean(month60$treat_dmf) / month60$ps,
+  (1 - mean(month60$treat_dmf)) / (1 - month60$ps)
 )
+
+# Step 4: model visit observation and calculate inverse visit weights.
+fit_visit60 <- glm(visit ~ treat_dmf + age + sex + edss0,
+                   family = binomial(), data = month60)
+month60$p_visit <- predict(fit_visit60, type = "response")
+month60$w_visit <- 1 / month60$p_visit
+# Step 5: multiply the weights and keep patients with observed month-60 EDSS.
+month60$w_both <- month60$sw_treat * month60$w_visit
+
+observed60 <- subset(month60, visit == 1 & !is.na(edss))
+
+# Step 6: inspect weights, then estimate the four marginal contrasts.
+summary(month60[c("sw_treat", "w_visit", "w_both")])
+
+# Fit a treatment-only outcome model for each weighting approach
+fit_cc <- lm(edss ~ treat_dmf, data = observed60)
+fit_iptw <- lm(edss ~ treat_dmf, weights = sw_treat, data = observed60)
+fit_iivw <- lm(edss ~ treat_dmf, weights = w_visit, data = observed60)
+fit_both <- lm(edss ~ treat_dmf, weights = w_both, data = observed60)
+
+point_estimates <- data.frame(
+  method_key = c("complete_case", "iptw", "iivw", "combined"),
+  method = c("Complete case", "IPTW", "IIVW", "IPTW x IIVW"),
+  estimate = c(coef(fit_cc)["treat_dmf"], coef(fit_iptw)["treat_dmf"],
+               coef(fit_iivw)["treat_dmf"], coef(fit_both)["treat_dmf"])
+)
+
+# Step 7: bootstrap centers for percentile 95% confidence intervals.
+ci <- bootstrap(dat, B = 500, seed = 1415)
+month60_results <- merge(
+  point_estimates,
+  ci[c("method", "lower_95", "upper_95", "successful_bootstraps")],
+  by.x = "method_key", by.y = "method", sort = FALSE
+)
+month60_results <- month60_results[c("method", "estimate", "lower_95", "upper_95",
+                                     "successful_bootstraps")]
+month60_results
 ```
 
-## 3. Compare all methods
+**Tasks:** Estimate the month-60 DMF-minus-TERI mean difference using IPTW, IIVW, and their product. Report 95% confidence intervals, inspect the treatment and visit weights, and explain which imbalance each set of weights addresses.
 
-Plot the month-60 estimates and 95% CIs from Practicals 3–5: complete case, IPTW, IIVW, combined IPTW × IIVW, and MLMI. Show the known complete-data ATE as a horizontal dashed line. Briefly compare the estimates and intervals.
+## Questions for discussion
+
+1. What does IPTW balance, and what does IIVW reweight?
+2. Why does the month-60 analysis include patients with missing EDSS when fitting the visit model, but not when fitting the outcome regression?
+3. What assumptions are needed for treatment and visit weighting to recover the target contrast?
+4. Why is current unobserved EDSS excluded from the visit model in this MAR simulation?
+
+## Compare the estimates across methods
+
+Compare the complete-case, weighted, and multiple-imputation estimates with the known complete-data simulation ATE. Use the plot in the worked solution and discuss how the point estimates and confidence intervals differ. The simulation ATE is a benchmark, not an estimate from observed data.
 
 **Questions for discussion:**
 
-1. Which method is closest to the known simulation ATE, and can this single simulation show which method performs best in repeated samples?
-2. Which assumptions are shared by weighting and imputation, and which are specific to each method?
-3. What evidence would raise concern about positivity or model misspecification?
+1. Which estimate is closest to the simulation ATE? Can one simulated dataset show which method performs best across repeated samples?
+2. Which assumptions do weighting and imputation share, and which are method-specific?
+3. What patterns would raise concern about positivity or model misspecification?
 4. How would the analysis change if visits depended on current unobserved EDSS?
 5. Why should none of these estimates be presented as a real DMF-versus-TERI treatment effect?

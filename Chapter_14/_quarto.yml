@@ -48,13 +48,13 @@ website:
             text: Learner task
           - href: chapter14_practical3_solution.qmd
             text: Worked solution
-      - text: Practical 4 — Doubly-weighted marginal treatment effect
+      - text: Practical 4 — Multiple imputation
         menu:
           - href: chapter14_practical4_task.qmd
             text: Learner task
           - href: chapter14_practical4_solution.qmd
             text: Worked solution
-      - text: Practical 5 — Multiple imputation and comparison
+      - text: Practical 5 — Doubly-weighted approach
         menu:
           - href: chapter14_practical5_task.qmd
             text: Learner task

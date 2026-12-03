@@ -1,6 +1,6 @@
 ---
-title: "Practical 4: Doubly-weighted marginal treatment effect — solution"
-subtitle: "Worked solution"
+title: "Practical 4: Multiple imputation — solution"
+subtitle: "Worked solution using multilevel longitudinal imputation"
 format:
   html:
     toc: true
@@ -14,95 +14,106 @@ execute:
   message: false
 ---
 
-This solution follows the [learner task](chapter14_practical4_task.qmd) and the doubly weighted approach of [Coulombe et al. (2021)](https://doi.org/10.1111/biom.13285). IPTW addresses measured treatment confounding; IIVW weights observed EDSS by the inverse fitted probability of observation. A treatment-only weighted regression estimates the marginal DMF-minus-TERI contrast at month 60. The estimator combines two weights and is not doubly robust.
+Following the multilevel imputation approach described by [Debray et al. (2023)](https://doi.org/10.1177/09622802231172032), MLMI imputes missing EDSS using the repeated measurements while accounting for patient and center clustering and within-patient dependence. We estimate the month-60 treatment effect in each imputed dataset and pool estimates with Rubin’s rules. Treatment weights adjust for measured baseline confounding.
+
+The imputation model includes time, treatment-by-time, age-by-time, age, sex, and baseline EDSS. The marginal outcome model includes treatment alone. Visits are MAR by construction in this dataset; performance under MNAR scenarios in Debray et al. does not guarantee validity under every MNAR mechanism.
 
 ## Learning objectives
 
-- Explain the separate roles of IPTW and IIVW in the doubly weighted estimator.
-- Reproduce the marginal month-60 estimates using the specified risk set and observed outcomes.
-- Interpret the combined weighted estimate and its center-bootstrap confidence interval.
-- State the assumptions needed for treatment and visit weighting to support a causal interpretation.
+- Describe the multilevel longitudinal imputation model and the sources of dependence it represents.
+- Apply the imputation function to the full EDSS trajectory using specified fixed-effect predictors.
+- Estimate the IPTW-adjusted marginal treatment effect at month 60 across imputations.
+- Pool the estimates and variances and interpret the confidence interval and assumptions.
 
-## Month-60 treatment effect
+# 1. Prepare and impute the full EDSS trajectory
 
-The chapter filters to month 60 before fitting both probability models. Thus both models use one row per patient from the month-60 risk set, including patients with missing EDSS; only the outcome regressions use observed EDSS. The time-invariant treatment and baseline covariates are the same as at baseline, so fitting the treatment model on this filtered dataset gives the same covariate information. We use stabilized treatment weights and inverse fitted visit probabilities.
+This practical adapts the [Chapter 14 `mlmi.r` code](https://github.com/smartdata-analysis-and-statistics/comparative-effectiveness/blob/main/resources/chapter_14/mlmi.r). The function accepts the full dataset and a one-sided formula for fixed effects. Here, `time` is months divided by six; the formula also includes treatment-by-time, age-by-time, age, sex, and baseline EDSS. The model handles patient and center clustering and serial correlation, and uses predictive mean matching to generate 10 trajectories. The required packages are `mice` and `nlme`.
 
 ```{r}
 #| eval: true
-# Step 1: load the incomplete data and center-bootstrap helper.
-dat <- readRDS("data/chapter14_observed_data.rds")
-source("chapter14_helpers.R")
+# Setup: load the required packages and the imputation function.
+library(mice)
+library(nlme)
+source("mlmi.r")
 
-# Step 2: select one month-60 row per patient, including missing outcomes.
-month60 <- subset(dat, time_month == 60)
+data_file <- if (file.exists("data/chapter14_observed_data.rds")) {
+  "data/chapter14_observed_data.rds"
+} else {
+  "Chapter_14/data/chapter14_observed_data.rds"
+}
+# Step 1: load the full longitudinal dataset, including missing EDSS values.
+observed <- readRDS(data_file)
 
-# Step 3: fit the treatment model and calculate stabilized IPTW.
-fit_treat <- glm(treat_dmf ~ age + sex + edss0,
-                 family = binomial(), data = month60)
-month60$ps <- predict(fit_treat, type = "response")
-month60$sw_treat <- ifelse(
-  month60$treat_dmf == 1,
-  mean(month60$treat_dmf) / month60$ps,
-  (1 - mean(month60$treat_dmf)) / (1 - month60$ps)
-)
-
-# Step 4: fit the visit model and calculate inverse visit weights.
-fit_visit60 <- glm(visit ~ treat_dmf + age + sex + edss0,
-                   family = binomial(), data = month60)
-month60$p_visit <- predict(fit_visit60, type = "response")
-month60$w_visit <- 1 / month60$p_visit
-
-# Step 5: multiply the weights and select observed month-60 outcomes.
-month60$w_both <- month60$sw_treat * month60$w_visit
-
-observed60 <- subset(month60, visit == 1 & !is.na(edss))
-summary(month60[c("sw_treat", "w_visit", "w_both")])
-# Step 6: fit the complete-case, IPTW, IIVW, and combined outcome models.
-fit_cc <- lm(edss ~ treat_dmf, data = observed60)
-fit_iptw <- lm(edss ~ treat_dmf, weights = sw_treat, data = observed60)
-fit_iivw <- lm(edss ~ treat_dmf, weights = w_visit, data = observed60)
-fit_both <- lm(edss ~ treat_dmf, weights = w_both, data = observed60)
-
-point_estimates <- data.frame(
-  method_key = c("complete_case", "iptw", "iivw", "combined"),
-  method = c("Complete case", "IPTW", "IIVW", "IPTW x IIVW"),
-  estimate = c(coef(fit_cc)["treat_dmf"], coef(fit_iptw)["treat_dmf"],
-               coef(fit_iivw)["treat_dmf"], coef(fit_both)["treat_dmf"])
-)
-
-# Step 7: bootstrap whole centers for percentile 95% confidence intervals.
-# The helper refits the treatment and visit models in each resample.
-ci <- bootstrap(dat, B = 500, seed = 1415)
-month60_results <- merge(
-  point_estimates,
-  ci[c("method", "lower_95", "upper_95", "successful_bootstraps")],
-  by.x = "method_key", by.y = "method", sort = FALSE
-)
-month60_results <- month60_results[c("method", "estimate", "lower_95", "upper_95",
-                                     "successful_bootstraps")]
-month60_results
+imputation_file <- if (file.exists("data/chapter14_mlmi_imputed.rds")) {
+  "data/chapter14_mlmi_imputed.rds"
+} else {
+  "Chapter_14/data/chapter14_mlmi_imputed.rds"
+}
+# Step 2: reuse saved imputations when available; otherwise create and save them.
+if (file.exists(imputation_file)) {
+  imp <- readRDS(imputation_file)
+} else {
+  imp <- impute_y_mice_3l(
+    observed,
+    formula = ~ time + time:treat_dmf + time:age + age + sex + edss0,
+    n.imp = 10,
+    seed = 1415
+  )
+  saveRDS(imp, imputation_file)
+}
 ```
 
-The table reports the unweighted complete-case estimate and estimates using IPTW, IIVW, and their product, each with a center-level percentile-bootstrap 95% confidence interval. The doubly-weighted month-60 estimate is the `IPTW × IIVW` row. It targets the marginal DMF-minus-TERI mean difference in EDSS at month 60. The bootstrap resamples centers with replacement, keeps each sampled center's patients together, and refits the treatment and visit models in every replicate. The point-estimation code is shown above rather than hidden inside the helper.
+::: {.callout-note title="Modeling time in the imputation model"}
+Here, `time` enters the imputation model linearly. The `formula` argument can specify a more flexible time trend when needed, for example a quadratic term (`time + I(time^2)`) or spline terms such as `splines::ns(time, df = 3)`. Choose the time structure to reflect the expected trajectory and check that the model fits the data.
+:::
 
-::: {.callout-tip title="Questions for discussion — suggested answers"}
+# 2. Estimate and pool the month-60 marginal treatment effect
 
-**What does each part of the doubly-weighted estimator address?**  
-IPTW reweights treatment groups to address measured baseline differences in treatment assignment. IIVW reweights observed outcomes to represent visits or patients with a lower probability of being observed. Their product targets both processes, assuming the models, positivity, and no-unmeasured-confounding conditions are adequate.
+Estimate IPTW from age, sex, and baseline EDSS in the full dataset. At month 60, fit a treatment-only weighted model in each imputation and pool its coefficient and variance with `pool.scalar()`.
 
-**Why does the month-60 visit model use patients whose EDSS is missing?**  
-Those rows still tell us that a visit did not yield an observed EDSS. Including them lets the model estimate the probability of observation for the entire month-60 risk set. The outcome model itself can only use rows with observed EDSS.
+```{r}
+#| eval: true
+# Step 1: estimate treatment probabilities using baseline confounders.
+fit_ps <- glm(treat_dmf ~ age + sex + edss0,
+              family = binomial(), data = observed)
+ps <- predict(fit_ps, type = "response")
+# Step 2: convert probabilities to inverse-probability treatment weights.
+observed$ipt <- ifelse(observed$treat_dmf == 1, 1 / ps, 1 / (1 - ps))
 
-**What assumptions are needed for treatment and visit weighting to recover the target contrast?**  
-The treatment and visit models must be adequate, treatment and observation probabilities must not be near zero for relevant covariate patterns, and the measured variables must account for the important causes of treatment assignment and observation. In this practical, the visit model assumes MAR conditional on its observed predictors.
+# Step 3: identify each patient's month-60 record and matching weight.
+month60_rows <- which(observed$time_month == 60)
+month60 <- observed[month60_rows, ]
+ipt <- observed$ipt[month60_rows]
 
-**Why is current unobserved EDSS excluded from the visit model in this MAR simulation?**  
-Current EDSS is unavailable when the outcome is missing, and the simulated visit process depends on observed predictors rather than the unobserved current outcome. Using it would be infeasible for missing rows and inconsistent with the stated MAR mechanism.
+# Step 4: fit the marginal treatment-only model separately in each imputation.
+# Q stores the treatment effect; U stores its estimated sampling variance.
+Q <- U <- numeric(ncol(imp))
+for (i in seq_len(ncol(imp))) {
+  month60$y_imp <- imp[month60_rows, i]
+  fit <- lm(y_imp ~ treat_dmf, weights = ipt, data = month60)
+  Q[i] <- coef(fit)[["treat_dmf"]]
+  U[i] <- vcov(fit)["treat_dmf", "treat_dmf"]
+}
+
+# Step 5: pool Q and U with Rubin's rules and calculate the 95% confidence interval.
+pooled <- mice::pool.scalar(Q = Q, U = U,
+                            n = nrow(month60), k = 2)
+critical_value <- qt(0.975, df = pooled$df)
+mi_result <- data.frame(
+  estimate = pooled$qbar,
+  lower_95 = pooled$qbar - critical_value * sqrt(pooled$t),
+  upper_95 = pooled$qbar + critical_value * sqrt(pooled$t)
+)
+mi_result
+```
+
+::: {.callout-tip title="Interpretation"}
+The pooled estimate is the marginal month-60 EDSS difference after weighting for measured treatment confounding. Its CI includes within- and between-imputation uncertainty. This analysis assumes adequate treatment overlap, no unmeasured treatment confounding, and a suitable imputation model. Visits are generated as MAR conditional on observed predictors; that assumption cannot be verified from observed data alone.
+
+The MLMI estimate is **−0.362 EDSS points** (95% CI **−0.463 to −0.260**); the simulation ATE is −0.392. This is a check on one simulated dataset, not clinical evidence about DMF or TERI.
 
 :::
 
-The center-level bootstrap preserves the repeated-measure structure but has only 10 clusters, so its interval should be interpreted cautiously. The weighted estimate also relies on adequate treatment and visit positivity, correctly specified probability models, and measured covariates sufficient to control treatment confounding and visit selection under MAR.
-
 ## Reference
 
-Coulombe, J., Moodie, E. E. M., & Platt, R. W. (2021). Weighted regression analysis to correct for informative monitoring times and confounders in longitudinal studies. *Biometrics, 77*(1), 162–174. [https://doi.org/10.1111/biom.13285](https://doi.org/10.1111/biom.13285).
+Debray, T. P. A., Simoneau, G., Copetti, M., et al. (2023). Methods for comparative effectiveness based on time to confirmed disability progression with irregular observations in multiple sclerosis. *Statistical Methods in Medical Research, 32*(7), 1284–1299. [https://doi.org/10.1177/09622802231172032](https://doi.org/10.1177/09622802231172032).

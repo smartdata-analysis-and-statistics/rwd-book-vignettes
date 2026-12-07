@@ -6,6 +6,7 @@ project:
     - Chapter10/Practicals/data/chapter10_homogeneous_data.rds
     - Chapter_7/data/chapter7_ps_data.rds
     - Chapter_8/data/chapter8_effect_modification_data.rds
+    - Chapter_9/Practicals/data/chapter9_synthetic_data.rds
     - Chapter_14/data/chapter14_observed_data.rds
     - Chapter_14/data/chapter14_complete_data.rds
     - Chapter_14/data/chapter14_truth.rds
@@ -24,6 +25,8 @@ website:
         text: Home
       - text: Comparative effectiveness
         menu:
+          - href: Chapter_9/Practicals/index.html
+            text: Chapter 9 practicals — index
           - href: Chapter_7/index.qmd
             text: Chapter 7 practicals — index
           - href: Chapter_7/chapter7_summary.qmd

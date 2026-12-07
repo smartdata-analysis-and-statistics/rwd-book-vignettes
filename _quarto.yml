@@ -23,6 +23,8 @@ website:
     left:
       - href: index.qmd
         text: Home
+      - href: downloads.qmd
+        text: Download datasets
       - text: Comparative effectiveness
         menu:
           - href: Chapter_9/Practicals/index.html

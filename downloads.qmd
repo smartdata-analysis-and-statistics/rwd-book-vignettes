@@ -1,0 +1,20 @@
+---
+title: "Download practical datasets"
+---
+
+Download the synthetic datasets used in the practicals from the table below. Each link downloads an RDS file. These are teaching datasets, not patient records or clinical evidence.
+
+| Chapter | Practicals | Dataset | Download |
+| --- | --- | --- | --- |
+| Chapter 7 | Practicals 1–5 | `chapter7_ps_data.rds` — shared cohort for propensity-score methods | [Download](Chapter_7/data/chapter7_ps_data.rds) |
+| Chapter 8 | Practicals 1–7 | `chapter8_effect_modification_data.rds` — shared cohort for effect-modification and treatment-effect exercises | [Download](Chapter_8/data/chapter8_effect_modification_data.rds) |
+| Chapter 9 | Practicals 1–5 | `chapter9_synthetic_data.rds` — shared cohort for propensity and prognostic score methods | [Download](Chapter_9/Practicals/data/chapter9_synthetic_data.rds) |
+| Chapter 10 | Practicals 1–2 | `chapter10_exploration_data.rds` — simulated cohort with missing data | [Download](Chapter10/Practicals/data/chapter10_exploration_data.rds) |
+| Chapter 14 | Practicals 2–5 | `chapter14_observed_data.rds` — learner dataset with irregular and incomplete EDSS measurements | [Download](Chapter_14/data/chapter14_observed_data.rds) |
+| Chapter 14 | Practical 3 | `chapter14_complete_data.rds` — fully observed cohort for the reference analysis | [Download](Chapter_14/data/chapter14_complete_data.rds) |
+
+Save each downloaded file in the `data` folder beside the practical files. Then load it in R with `readRDS()`. For example, for Chapter 9:
+
+```r
+dat <- readRDS("data/chapter9_synthetic_data.rds")
+```

@@ -12,6 +12,7 @@ on:
       - "Chapter10/**"
       - "_quarto.yml"
       - "index.qmd"
+      - "downloads.qmd"
       - "_brand.html"
       - "sdas_large.png"
       - ".github/workflows/publish-site.yml"

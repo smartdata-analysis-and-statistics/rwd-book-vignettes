@@ -1,0 +1,60 @@
+---
+title: "Chapter 9 practicals"
+---
+
+These practicals accompany Chapter 9, **Confounding adjustment using prognostic score methods**. They begin with data exploration, then use simulated TERI-DMF-style data to practice propensity and prognostic scores, treatment-effect estimation, and approaches that combine both scores. The simulated treatment rules are teaching devices, not descriptions of actual prescribing or clinical evidence.
+
+## Learning objectives
+
+By completing the practical sequence, you should be able to:
+
+- explore the simulated data, identify treatment and outcome variables, and read a directed acyclic graph (DAG) of the teaching example;
+- distinguish the propensity score, which models treatment assignment, from a prognostic score, which models a potential outcome under a specified treatment;
+- describe the predictor sets and data-generating process used in the TERI-DMF teaching example, then assess covariate positivity and prognostic-score overlap for the chosen estimand;
+- estimate a control-outcome prognostic score using regression, consider penalization or machine learning, and explain confounder retention, calibration, and transportability;
+- estimate treatment effects using direct substitution, stratification, or matching on a prognostic score, and distinguish ATT, ATU, and ATE requirements;
+- explain and compare approaches combining scores, including AIPW, TMLE, double-score matching, and bias-corrected propensity-score matching; and
+- interpret diagnostics and robustness claims in light of model assumptions, overlap, target population, and unmeasured confounding.
+
+## Practical sequence
+
+| Practical | Topic | Learner task | Worked solution |
+| --------- | ----- | ------------ | --------------- |
+| 1 | Data exploration | [task](chapter9_practical1_data_exploration_task.qmd) | [solution](chapter9_practical1_data_exploration_solution.qmd) |
+| 2 | Propensity vs Prognostic score | [task](chapter9_practical2_propensity_vs_prognostic_task.qmd) | [solution](chapter9_practical2_propensity_vs_prognostic_solution.qmd) |
+| 3 | Prognostic score estimation | [task](chapter9_practical3_prognostic_score_estimation_task.qmd) | [solution](chapter9_practical3_prognostic_score_estimation_solution.qmd) |
+| 4 | Treatment effect estimation using the prognostic score | [task](chapter9_practical4_treatment_effect_estimation_task.qmd) | [solution](chapter9_practical4_treatment_effect_estimation_solution.qmd) |
+| 5 | Combining propensity scores and prognostic scores | [task](chapter9_practical5_combining_scores_task.qmd) | [solution](chapter9_practical5_combining_scores_solution.qmd) |
+
+## Data used in the practicals
+
+All datasets are synthetic. They do not contain patient records and must not be interpreted as clinical evidence.
+
+| Dataset | Used in | Contents |
+| --- | --- | --- |
+| [`chapter9_synthetic_data.rds`](data/chapter9_synthetic_data.rds) | Practicals 1–5 | One shared cohort with baseline covariates, `treatment` (TERI/DMF), and observed two-year relapse. Both propensity and prognostic scores overlap; each practical fits the scores it needs. |
+
+The datasets are synthetic and supplied as analysis-ready files. The practicals treat them as observational data: only baseline covariates, treatment, and observed outcomes are available for analysis. Download datasets for all chapters from the project-wide [RDS data guide](https://github.com/smartdata-analysis-and-statistics/rwd-book-vignettes/blob/main/DATA_DOWNLOADS.md).
+
+## Functions used in the practicals
+
+The practicals primarily use base R functions:
+
+| Function | Use |
+| --- | --- |
+| `readRDS()` | Load the shared simulated dataset. |
+| `glm()` | Fit logistic models for treatment assignment and binary outcomes. |
+| `predict()` | Generate propensity-score and potential-outcome predictions. |
+| `table()`, `with()`, `str()`, `summary()` | Inspect variables, treatment profiles, outcomes, and fitted models. |
+| `mean()`, `aggregate()`, `weighted.mean()` | Calculate group risks, calibration summaries, and weighted estimates. |
+| `quantile()`, `unique()`, `cut()` | Define prognostic-score strata and check support. |
+| `boxplot()`, `hist()` | Explore baseline distributions and compare variables or scores across treatment groups. |
+| `model.matrix()` | Create a design matrix for the optional penalized-regression example. |
+| `Matching::Match()` | Estimate nearest-neighbor matching effects and matching-specific standard errors. |
+| `marginaleffects::avg_comparisons()` | Calculate model-based treatment contrasts and delta-method confidence intervals. |
+| `scale()`, `qnorm()` | Standardize matching scores and construct normal confidence intervals. |
+| `offset()`, `qlogis()`, `plogis()`, `pmin()`, `pmax()` | Perform the TMLE intercept fluctuation and keep probabilities in a valid range. |
+| `rnorm()`, `rpois()`, `rbinom()`, `sample()`, `set.seed()` | Generate the reproducible synthetic covariates, treatment, and outcomes. |
+| `dir.create()`, `saveRDS()` | Save generated datasets. |
+
+Practical 3 includes an optional **glmnet** illustration using `glmnet::cv.glmnet()` for ridge regression and `predict()` for predicted risks. The package is not required for the base R exercises. Matching can be implemented with base R for nearest-neighbor demonstrations or with a matching package; if using a package, document its matching settings and variance procedure.

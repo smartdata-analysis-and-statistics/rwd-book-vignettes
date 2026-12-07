@@ -1,0 +1,112 @@
+---
+title: "Data exploration"
+subtitle: "Practical 1 — TERI-DMF example"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+This is a data-exploration warm-up before score estimation. Chapter 9 sections 9.1–9.2 introduce prognostic scores and their role; the descriptive checks here prepare the data but are not a specific method from those sections.
+
+## Learning objectives
+
+- Describe the simulated cohort, treatment, outcome, and baseline variables.
+- Read the conceptual diagram and identify the treatment, outcome, and baseline covariates.
+- Explore variable coding, distributions, missingness, treatment allocation, and observed outcomes using R.
+- Describe observed differences between treatment groups without interpreting them causally.
+
+## Simulated data
+
+The dataset contains 6,000 simulated people in a TERI-DMF-style setting. `treatment` is a factor with levels TERI and DMF. `y` indicates relapse within two years. The remaining variables are baseline covariates. Treat this as an observed dataset for descriptive exploration: inspect how the covariates and outcomes are distributed across the two treatment groups, without trying to infer or reconstruct the treatment-assignment rule. The data are artificial and do not represent actual clinical records.
+
+| Variable | Description | Role in simulation |
+|---|---|---|
+| `age`, `female` | Age and sex (`female = 1` indicates female) | Baseline covariates |
+| `high_prior_relapse_activity`, `elevated_baseline_edss` | Prior activity and elevated EDSS indicators | Baseline covariates |
+| `prevDMTefficacy`, `disease_duration`, `mri_activity` | Previous DMT efficacy, disease duration, MRI activity | Baseline covariates |
+| `treatment`, `y` | DMF vs TERI and observed two-year relapse | Exposure and observed outcome |
+
+## Conceptual diagram
+
+The diagram organizes the variables for the chapter: treatment (T) is on the left, relapse within two years (Y) is on the right, the potential confounders are above, and the other baseline covariates considered relevant to Y are below. It is a conceptual map for the exercise, not a reconstruction of treatment assignment from the observed data.
+
+![Data-generating DAG for the TERI-DMF simulation. The confounders are centered above treatment T and relapse outcome Y; the remaining outcome covariates are centered below Y.](figures/chapter9_practical1_dag.svg)
+
+The arrows summarize the assumed relationships used to organize the example. They do not imply that the treatment can be determined from the displayed covariates.
+
+## Explore the data
+
+Use the observed dataset only; it does not contain both potential outcomes for each person. Complete each task, then run its code and use the output to formulate your response.
+
+### Task 1: Inspect the cohort and variable coding
+
+Report the sample size, number of variables, missing-value counts, variable classes, and the coding of treatment and outcome.
+
+```{r}
+#| eval: false
+dat <- readRDS("data/chapter9_synthetic_data.rds")
+
+dim(dat)
+vapply(dat, function(x) paste(class(x), collapse = "/"), character(1))
+colSums(is.na(dat))
+summary(dat)
+```
+
+### Task 2: Describe observed relapse
+
+Calculate observed relapse prevalence overall and by treatment. Describe this contrast without interpreting it as a causal treatment effect.
+
+```{r}
+#| eval: false
+with(dat, table(treatment, y))
+aggregate(y ~ treatment, data = dat, FUN = mean)
+mean(dat$y)
+```
+
+### Task 3: Compare baseline characteristics
+
+Compare age, sex, prior relapse activity, baseline EDSS, disease duration, and MRI activity between treatment groups. Which distributions appear most different?
+
+```{r}
+#| eval: false
+aggregate(cbind(age, female, high_prior_relapse_activity,
+                elevated_baseline_edss, disease_duration, mri_activity) ~ treatment,
+          data = dat, FUN = mean)
+with(dat, table(treatment, prevDMTefficacy))
+
+par(mfrow = c(1, 3))
+boxplot(age ~ treatment, data = dat, ylab = "Age", xlab = "Treatment",
+        main = "Age at baseline")
+boxplot(disease_duration ~ treatment, data = dat,
+        ylab = "Years", xlab = "Treatment", main = "Disease duration")
+boxplot(mri_activity ~ treatment, data = dat,
+        ylab = "MRI activity", xlab = "Treatment",
+        main = "MRI activity at baseline")
+par(mfrow = c(1, 1))
+```
+
+### Task 4: Explore treatment allocation across broad profiles
+
+Compare treatment allocation across the broad prior-activity/EDSS profiles. What can this table show descriptively, and what can it not establish about treatment assignment or causal effects?
+
+```{r}
+#| eval: false
+profile_counts <- with(dat, table(treatment,
+                                  high_prior_relapse_activity,
+                                  elevated_baseline_edss))
+profile_counts
+prop.table(profile_counts, margin = c(2, 3))
+```
+
+## Questions for discussion
+
+- Why should the prognostic score be estimated for a specified treatment, such as TERI, rather than treating it as a generic risk score?
+- Which descriptive summaries help you understand the cohort before fitting either score?
+- Which features of the data-generating process are useful for teaching, and which make it unlike a real observational study?

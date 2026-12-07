@@ -1,0 +1,184 @@
+---
+title: "Propensity vs Prognostic score"
+subtitle: "Practical 2 — TERI-DMF example"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+This practical uses the same synthetic cohort as Practicals 1 and 3–5. Both fitted scores show empirical overlap, so these diagnostics do not rule out either approach; they cannot verify positivity for every covariate profile. **Related reading:** Chapter 9 sections 9.1 (propensity-score assumptions), 9.2 (prognostic-score definition), and 9.3.2 (prognostic-score assumptions).
+
+## Learning objectives
+
+- Distinguish the propensity score from a treatment-specific prognostic score.
+- Identify the predictor sets used for treatment assignment and outcome prediction in this simulation.
+- Compare propensity-score and prognostic-score overlap in a teaching example.
+- Separate observable diagnostics from causal assumptions that require subject-matter justification.
+- Explain why prognostic-score overlap does not by itself establish causal identification.
+
+## The two scores
+
+| Score | Question it answers | TERI-DMF example |
+|---|---|---|
+| **Propensity score** | Given baseline characteristics, how likely was this patient to receive treatment? | $P(T=1\mid X)$: probability of starting DMF rather than TERI given baseline characteristics. |
+| **Prognostic score** | Given baseline characteristics, what outcome would we expect under a specified treatment? | $\psi_0=E\{Y(0)\mid X\}$: predicted risk of relapse within two years if the patient received TERI. |
+
+The predictor sets differ because the models answer different questions. The propensity model predicts treatment assignment; the prognostic model predicts relapse under TERI. The prognostic model therefore includes additional baseline predictors of relapse.
+
+For the treatment-effect practicals, we focus on the prognostic score because the target is relapse risk under TERI, especially for estimating the ATT among DMF starters. Its model includes three additional baseline outcome predictors, which may improve outcome adjustment or precision. The score-level positivity condition can also be less restrictive than requiring treatment overlap at every full covariate profile. In this dataset, however, both scores overlap: the propensity score remains a reasonable option, and overlap alone does not prove that either method is unbiased.
+
+Both scores require consistency and no interference; their exchangeability and positivity conditions differ, as summarized below.
+
+| Assumption | Description | Propensity score | Prognostic score |
+|---|---|---|---|
+| Consistency | The observed outcome under the treatment received equals the potential outcome for that treatment; treatment versions are sufficiently well defined. | Required. | Required. |
+| No interference | One person's outcome is not affected by another person's treatment. | Required. | Required. |
+| Conditional exchangeability | After adjustment, treatment groups are comparable for the potential outcome relevant to the estimand. | Requires no unmeasured confounding given measured covariates (or a valid propensity score). | For this TERI-based ATT, requires $Y(0)\perp T\mid\psi_0$; the score must adequately summarize outcome-relevant confounding information. |
+| Positivity | Every target profile has support for the treatment or comparison needed to estimate the effect. | Requires treatment-probability overlap across covariate profiles in the target population: $0<P(T=1\mid X)<1$. | Requires overlap in prognostic-score values across treatment groups: $0<P(T=1\mid\psi_0)<1$ over the relevant range. This is a weaker, score-level condition. |
+
+Several assumptions cannot be verified from observed data alone.
+
+## 1. Fit both score models
+
+Fit both models before evaluating assumptions. The propensity model uses the full sample because it predicts treatment assignment. The prognostic model uses TERI patients because their observed outcomes represent outcomes under TERI.
+
+#### Propensity score
+
+```{r}
+#| eval: false
+dat <- readRDS("data/chapter9_synthetic_data.rds")
+ps_model <- glm(
+  treatment ~ age + female + high_prior_relapse_activity + elevated_baseline_edss,
+  data = dat, family = binomial()
+)
+dat$ps <- predict(ps_model, type = "response")
+summary(dat$ps)
+ps_model$converged
+```
+
+#### Prognostic score
+
+```{r}
+#| eval: false
+outcome_model <- glm(
+  y ~ age + female + high_prior_relapse_activity + elevated_baseline_edss +
+    prevDMTefficacy + disease_duration + mri_activity,
+  data = dat, subset = treatment == "TERI", family = binomial()
+)
+dat$psi0 <- predict(outcome_model, newdata = dat, type = "response")
+summary(outcome_model)
+```
+
+## 2. Evaluate assumptions
+
+### 2.1. Consistency
+
+Check how treatment and relapse are coded. This can catch unexpected or missing values and helps confirm that the variables match the definitions used in the analysis. It cannot prove consistency: that also requires clearly defined treatment strategies, follow-up, and relapse measurement. This check applies to both score analyses.
+
+```{r}
+#| eval: false
+table(dat$treatment, useNA = "ifany")
+table(dat$y, useNA = "ifany")
+```
+
+### 2.2. No interference
+
+Look for a recorded site, household, provider, or cluster identifier. This code only checks whether such a variable is present; its absence does not show that interference is absent. Whether one person's treatment could affect another person's relapse requires knowledge of the study setting. This assumption applies to both score analyses.
+
+```{r}
+#| eval: false
+grep("site|household|provider|cluster", names(dat),
+     ignore.case = TRUE, value = TRUE)
+```
+
+### 2.3. Conditional exchangeability
+
+#### Propensity score
+
+Compare measured baseline predictors across treatment groups. Does this check establish that there is no unmeasured confounding?
+
+```{r}
+#| eval: false
+aggregate(cbind(age, female, high_prior_relapse_activity,
+                elevated_baseline_edss, disease_duration, mri_activity) ~
+            treatment, data = dat, FUN = mean)
+with(dat, table(treatment, prevDMTefficacy))
+```
+
+#### Prognostic score
+
+For the TERI-based ATT, the relevant condition is $Y(0)\perp T\mid\psi_0$. Compare observed and predicted relapse among TERI patients across prognostic-risk groups. This is a model-fit diagnostic; can it establish exchangeability for DMF starters?
+
+```{r}
+#| eval: false
+teri_sample <- subset(dat, treatment == "TERI")
+risk_breaks <- quantile(teri_sample$psi0, probs = seq(0, 1, 0.25), na.rm = TRUE)
+teri_sample$risk_group <- cut(teri_sample$psi0, breaks = unique(risk_breaks),
+                              include.lowest = TRUE)
+aggregate(cbind(observed_relapse = y, predicted_risk = psi0) ~ risk_group,
+          data = teri_sample, FUN = mean)
+```
+
+### 2.4. Positivity
+
+#### Propensity score
+
+Plot the fitted propensity-model distance on the linear-logit scale by treatment, and compare the groups in a boxplot. Do both treatment groups appear across the observed score range?
+
+```{r}
+#| eval: false
+#| fig-width: 8
+#| fig-height: 8
+ps_distance <- predict(ps_model, type = "link")
+teri_distance <- ps_distance[dat$treatment == "TERI"]
+dmf_distance <- ps_distance[dat$treatment == "DMF"]
+teri_density <- density(teri_distance)
+dmf_density <- density(dmf_distance)
+
+par(mfrow = c(2, 1))
+plot(teri_density, xlim = range(ps_distance),
+     ylim = range(c(teri_density$y, dmf_density$y)),
+     col = "forestgreen", lwd = 2,
+     xlab = "Propensity-model distance (linear-logit scale)",
+     ylab = "Density", main = "Linear-logit distance by treatment")
+lines(dmf_density, col = "steelblue", lwd = 2)
+rug(teri_distance, col = "forestgreen")
+rug(dmf_distance, col = "steelblue")
+legend("topright", legend = c("TERI", "DMF"),
+       col = c("forestgreen", "steelblue"), lwd = 2, bty = "n")
+boxplot(ps_distance ~ treatment, data = dat, horizontal = TRUE,
+        col = c("forestgreen", "steelblue"),
+        xlab = "Propensity-model distance (linear-logit scale)",
+        ylab = "Treatment", main = "Model distance by treatment")
+par(mfrow = c(1, 1))
+```
+
+The linear-logit distance is the log-odds of the fitted propensity score.
+
+#### Prognostic score
+
+The prognostic-score approach does not require propensity-score positivity over every full covariate profile. It does require overlap in prognostic-score values across treatments. Compare predicted TERI risks by treatment. Does overlap establish the other assumptions?
+
+```{r}
+#| eval: false
+aggregate(psi0 ~ treatment, data = dat,
+          FUN = function(x) c(min = min(x), median = median(x), max = max(x)))
+boxplot(psi0 ~ treatment, data = dat,
+        col = c("forestgreen", "steelblue"),
+        main = "Prognostic-score overlap",
+        xlab = "Observed treatment", ylab = "Predicted relapse risk under TERI")
+```
+### Questions for discussion
+
+- Does prognostic-score overlap alone establish conditional exchangeability? Why not?
+- Which assumptions in this teaching example are known because the data were simulated, and which would be unverifiable in a real TERI-DMF registry?
+- Both scores overlap here. What features of the estimand and outcome model could still make the prognostic-score approach useful?
+- If a real dataset showed poor PS overlap but good prognostic-score overlap, what additional model checks and sensitivity analyses would you require before choosing the prognostic-score analysis?
+- Why would it be misleading to select between methods using only which estimate looks more favorable?

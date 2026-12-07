@@ -1,0 +1,59 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+    - chapter9_practical1_data_exploration_task.qmd
+    - chapter9_practical1_data_exploration_solution.qmd
+    - chapter9_practical2_propensity_vs_prognostic_task.qmd
+    - chapter9_practical2_propensity_vs_prognostic_solution.qmd
+    - chapter9_practical3_prognostic_score_estimation_task.qmd
+    - chapter9_practical3_prognostic_score_estimation_solution.qmd
+    - chapter9_practical4_treatment_effect_estimation_task.qmd
+    - chapter9_practical4_treatment_effect_estimation_solution.qmd
+    - chapter9_practical5_combining_scores_task.qmd
+    - chapter9_practical5_combining_scores_solution.qmd
+  resources:
+    - sdas_large.png
+    - data/chapter9_synthetic_data.rds
+execute:
+  freeze: auto
+website:
+  title: "Chapter 9 practicals"
+  navbar:
+    background: light
+    foreground: dark
+    left:
+      - href: index.qmd
+        text: Overview
+      - text: Chapter 9 practicals
+        menu:
+          - href: chapter9_practical1_data_exploration_task.qmd
+            text: "Practical 1: Data exploration"
+          - href: chapter9_practical1_data_exploration_solution.qmd
+            text: Practical 1 — Worked solution
+          - href: chapter9_practical2_propensity_vs_prognostic_task.qmd
+            text: "Practical 2: Propensity vs Prognostic score"
+          - href: chapter9_practical2_propensity_vs_prognostic_solution.qmd
+            text: Practical 2 — Worked solution
+          - href: chapter9_practical3_prognostic_score_estimation_task.qmd
+            text: "Practical 3: Prognostic score estimation"
+          - href: chapter9_practical3_prognostic_score_estimation_solution.qmd
+            text: Practical 3 — Worked solution
+          - href: chapter9_practical4_treatment_effect_estimation_task.qmd
+            text: "Practical 4: Treatment effect estimation using the prognostic score"
+          - href: chapter9_practical4_treatment_effect_estimation_solution.qmd
+            text: Practical 4 — Worked solution
+          - href: chapter9_practical5_combining_scores_task.qmd
+            text: "Practical 5: Combining propensity scores and prognostic scores"
+          - href: chapter9_practical5_combining_scores_solution.qmd
+            text: Practical 5 — Worked solution
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-location: right
+    number-sections: false
+    code-copy: true
+    code-overflow: wrap
+    include-before-body: ../../_brand.html

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="500" viewBox="0 0 1080 500" role="img" aria-labelledby="title desc">
+  <title id="title">Data-generating DAG for the TERI-DMF simulation</title>
+  <desc id="desc">Confounders age, sex, prior relapse activity, and elevated baseline EDSS affect treatment and relapse. Treatment affects relapse. Previous DMT efficacy, disease duration, and MRI activity also affect relapse.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#526579"/>
+    </marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#1c3348" flood-opacity="0.13"/>
+    </filter>
+  </defs>
+  <rect width="1080" height="500" fill="#ffffff"/>
+
+  <!-- Directed causal paths -->
+  <g fill="none" stroke="#526579" stroke-width="2.5" marker-end="url(#arrow)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 430 140 C 395 180, 355 190, 355 220"/>
+    <path d="M 650 140 C 685 180, 725 190, 725 220"/>
+    <path d="M 400 255 L 680 255"/>
+    <path d="M 770 405 L 900 405 L 900 255 L 774 255"/>
+  </g>
+  <!-- Confounder node -->
+  <g filter="url(#shadow)">
+    <rect x="240" y="34" width="600" height="106" rx="18" fill="#eaf2f8" stroke="#426b8a" stroke-width="2.5"/>
+    <text x="540" y="70" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="700" fill="#17324d">Confounders</text>
+    <text x="540" y="105" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#29465f">Age · Sex · Prior relapse activity · Elevated baseline EDSS</text>
+  </g>
+
+  <!-- Treatment node and caption -->
+  <g filter="url(#shadow)">
+    <circle cx="355" cy="255" r="45" fill="#e9ddf5" stroke="#76529b" stroke-width="3"/>
+    <text x="355" y="264" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" fill="#352449">T</text>
+    <text x="355" y="326" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#352449">Treatment</text>
+    <text x="355" y="351" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" fill="#49385f">DMF or TERI</text>
+  </g>
+
+  <!-- Outcome node and caption -->
+  <g filter="url(#shadow)">
+    <circle cx="725" cy="255" r="45" fill="#dcefe3" stroke="#39805a" stroke-width="3"/>
+    <text x="725" y="264" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" fill="#183d2a">Y</text>
+    <text x="725" y="326" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#183d2a">Relapse within 2 years</text>
+  </g>
+
+  <!-- Other outcome covariates -->
+  <g filter="url(#shadow)">
+    <rect x="260" y="382" width="510" height="82" rx="16" fill="#f2f5f7" stroke="#788896" stroke-width="2"/>
+    <text x="515" y="415" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#34495a">Remaining covariates affecting Y</text>
+    <text x="515" y="444" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#4e606e">Previous DMT efficacy · Disease duration · MRI activity</text>
+  </g>
+</svg>

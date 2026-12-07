@@ -1,0 +1,284 @@
+---
+title: "Treatment effect estimation using the prognostic score"
+subtitle: "Practical 4 — Learner tasks"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+Estimate treatment effects using prognostic scores. **Related reading:** Chapter 9 sections 9.2 and 9.3.4. Section 9.3.4 develops direct substitution and score conditioning for the ATT; this practical extends the procedures to an ATE using both treatment-specific scores. The analytic confidence-interval calculations are implementation details added for practice.
+
+## Learning objectives
+
+- Estimate ATT and ATE using three prognostic-score methods.
+- Calculate and interpret 95% confidence intervals.
+- Compare target populations and support requirements.
+
+## Preparation. Load the data and calculate prognostic scores
+
+Fit relapse models among TERI and DMF patients, then predict both risks for everyone. `psi0` is predicted risk under TERI; `psi1` is predicted risk under DMF.
+
+```{r}
+#| eval: false
+dat <- readRDS("data/chapter9_synthetic_data.rds")
+outcome_formula <- y ~ age + female + high_prior_relapse_activity +
+  elevated_baseline_edss + prevDMTefficacy + disease_duration + mri_activity
+
+model_teri <- glm(outcome_formula, data = dat, subset = treatment == "TERI",
+                  family = binomial())
+model_dmf <- glm(outcome_formula, data = dat, subset = treatment == "DMF",
+                 family = binomial())
+
+dat$psi0 <- predict(model_teri, newdata = dat, type = "response")
+dat$psi1 <- predict(model_dmf, newdata = dat, type = "response")
+```
+
+## 1. Direct substitution (G-computation)
+
+Direct substitution (G-computation) replaces each treated patient's unobserved TERI outcome with `psi0` for the ATT. The ATE extension averages `psi1 - psi0` across the cohort. **Related reading:** Chapter 9 section 9.3.4 for the ATT; the ATE extension uses the treatment-specific scores defined in section 9.2.
+
+### 1.1. Estimate the ATT and ATE
+
+Calculate the ATT among DMF starters and the ATE across the full cohort.
+
+```{r}
+#| eval: false
+att_direct <- mean(dat$y[dat$treatment == "DMF"]) -
+  mean(dat$psi0[dat$treatment == "DMF"])
+ate_direct <- mean(dat$psi1 - dat$psi0)
+data.frame(
+  estimand = c("ATT", "ATE"),
+  risk_difference = c(att_direct, ate_direct),
+  percentage_points = 100 * c(att_direct, ate_direct)
+)
+```
+
+### 1.2. Calculate 95% model-based confidence intervals
+
+Calculate and interpret a 95% model-based confidence interval for each estimate.
+
+```{r}
+#| eval: false
+# STEP 1: fit both treatment-specific outcome models in one interaction model.
+outcome_model <- glm(
+  y ~ treatment * (age + female + high_prior_relapse_activity +
+    elevated_baseline_edss + prevDMTefficacy + disease_duration + mri_activity),
+  data = dat, family = binomial()
+)
+
+# STEP 2: use delta-method contrasts for the DMF target group (ATT).
+att_delta <- marginaleffects::avg_comparisons(
+  outcome_model, variables = "treatment", type = "response",
+  newdata = dat[dat$treatment == "DMF", ]
+)
+
+# STEP 3: average the same contrast over everyone (ATE).
+ate_delta <- marginaleffects::avg_comparisons(
+  outcome_model, variables = "treatment", type = "response",
+  newdata = dat
+)
+
+# STEP 4: report estimates and 95% intervals per 100 patients.
+data.frame(
+  estimand = c("ATT", "ATE"),
+  estimate_per_100 = round(100 * c(att_delta$estimate, ate_delta$estimate), 1),
+  lower_95 = round(100 * c(att_delta$conf.low, ate_delta$conf.low), 1),
+  upper_95 = round(100 * c(att_delta$conf.high, ate_delta$conf.high), 1)
+)
+```
+
+## 2. Stratification on prognostic scores
+
+Within prognostic-score strata, compare observed relapse risks and average the stratum differences for the target group. **Related reading:** Chapter 9 section 9.3.4 describes stratification on prognostic scores; the ATE version here uses both `psi0` and `psi1`.
+
+Compare relapse within score strata, then average stratum differences using weights for the ATT or full cohort. Check for strata without both treatments.
+
+### 2.1. Estimate the ATT
+
+Estimate the ATT by stratifying on $\widehat\psi_0$ and weighting by DMF stratum counts.
+
+```{r}
+#| eval: false
+# Make five strata using the TERI prognostic score.
+att_breaks <- unique(quantile(
+  dat$psi0[dat$treatment == "TERI"], probs = seq(0, 1, length.out = 6), na.rm = TRUE
+))
+dat$stratum_att <- cut(dat$psi0, breaks = att_breaks, include.lowest = TRUE)
+
+# Calculate treatment counts and observed relapse risks in each stratum.
+att_levels <- unique(as.character(dat$stratum_att[!is.na(dat$stratum_att)]))
+att_strata <- do.call(rbind, lapply(att_levels, function(s) {
+  in_stratum <- !is.na(dat$stratum_att) & dat$stratum_att == s
+  y_teri <- dat$y[in_stratum & dat$treatment == "TERI"]
+  y_dmf <- dat$y[in_stratum & dat$treatment == "DMF"]
+  data.frame(
+    stratum = s,
+    n_teri = length(y_teri),
+    n_dmf = length(y_dmf),
+    risk_teri = if (length(y_teri) > 0) mean(y_teri) else NA_real_,
+    risk_dmf = if (length(y_dmf) > 0) mean(y_dmf) else NA_real_
+  )
+}))
+rownames(att_strata) <- NULL
+att_strata$supported <- with(att_strata, n_teri > 0 & n_dmf > 0)
+
+# Average stratum risk differences, weighting by DMF counts.
+att_supported <- subset(att_strata, supported)
+att_stratified <- with(att_supported,
+  weighted.mean(risk_dmf - risk_teri, w = n_dmf)
+)
+att_strata
+att_stratified
+```
+
+### 2.2. Estimate the ATE
+
+Estimate the ATE by stratifying jointly on $\widehat\psi_0$ and $\widehat\psi_1$, then weighting by total stratum size.
+
+```{r}
+#| eval: false
+# Split each score at its median, then combine the groups.
+ate_breaks_psi0 <- unique(quantile(dat$psi0, probs = c(0, 0.5, 1), na.rm = TRUE))
+ate_breaks_psi1 <- unique(quantile(dat$psi1, probs = c(0, 0.5, 1), na.rm = TRUE))
+dat$stratum_ate <- interaction(
+  cut(dat$psi0, breaks = ate_breaks_psi0, include.lowest = TRUE),
+  cut(dat$psi1, breaks = ate_breaks_psi1, include.lowest = TRUE),
+  drop = TRUE
+)
+
+# Calculate treatment counts and observed risks in every joint stratum.
+ate_levels <- unique(as.character(dat$stratum_ate[!is.na(dat$stratum_ate)]))
+ate_strata <- do.call(rbind, lapply(ate_levels, function(s) {
+  in_stratum <- !is.na(dat$stratum_ate) & dat$stratum_ate == s
+  y_teri <- dat$y[in_stratum & dat$treatment == "TERI"]
+  y_dmf <- dat$y[in_stratum & dat$treatment == "DMF"]
+  data.frame(
+    stratum = s,
+    n_teri = length(y_teri),
+    n_dmf = length(y_dmf),
+    risk_teri = if (length(y_teri) > 0) mean(y_teri) else NA_real_,
+    risk_dmf = if (length(y_dmf) > 0) mean(y_dmf) else NA_real_
+  )
+}))
+rownames(ate_strata) <- NULL
+ate_strata$supported <- with(ate_strata, n_teri > 0 & n_dmf > 0)
+
+# Average risk differences, weighting by each stratum's total size.
+ate_supported <- subset(ate_strata, supported)
+ate_stratified <- with(ate_supported,
+  weighted.mean(risk_dmf - risk_teri, w = n_teri + n_dmf)
+)
+ate_strata
+ate_stratified
+```
+
+### 2.3. Calculate and interpret analytic 95% confidence intervals
+
+Calculate and interpret an analytic 95% confidence interval for each estimate. The calculation treats the fitted scores and stratum cutpoints as fixed.
+
+```{r}
+#| eval: false
+# STEP 1: calculate the estimated variance of each supported within-stratum risk difference.
+att_supported$variance <- with(att_supported,
+  risk_dmf * (1 - risk_dmf) / n_dmf + risk_teri * (1 - risk_teri) / n_teri
+)
+ate_supported$variance <- with(ate_supported,
+  risk_dmf * (1 - risk_dmf) / n_dmf + risk_teri * (1 - risk_teri) / n_teri
+)
+
+# STEP 2: set weights for the ATT target (DMF starters) and the ATE target (all).
+w_att <- att_supported$n_dmf / sum(att_supported$n_dmf)
+w_ate <- (ate_supported$n_dmf + ate_supported$n_teri) /
+  sum(ate_supported$n_dmf + ate_supported$n_teri)
+
+# STEP 3: combine within-stratum variances and form normal 95% intervals.
+att_se <- sqrt(sum(w_att^2 * att_supported$variance))
+ate_se <- sqrt(sum(w_ate^2 * ate_supported$variance))
+stratified_estimates <- c(att_stratified, ate_stratified)
+stratified_se <- c(att_se, ate_se)
+data.frame(
+  estimand = c("ATT", "ATE"),
+  estimate_per_100 = round(100 * stratified_estimates, 1),
+  lower_95 = round(100 * (stratified_estimates - qnorm(0.975) * stratified_se), 1),
+  upper_95 = round(100 * (stratified_estimates + qnorm(0.975) * stratified_se), 1)
+)
+```
+
+## 3. Matching on prognostic scores
+
+For the ATT, match DMF starters to TERI patients on `psi0`. For the ATE, match in both directions using standardized `psi0` and `psi1`. **Related reading:** Chapter 9 section 9.3.4; Wyss et al. (2015) on disease-risk-score matching.
+
+### 3.1. Estimate the ATT
+
+Estimate the ATT using nearest-neighbor matching on $\widehat\psi_0$.
+
+```{r}
+#| eval: false
+# Match each DMF patient to a TERI patient with a similar TERI prognostic score.
+match_att <- Matching::Match(
+  Y = dat$y, Tr = as.integer(dat$treatment == "DMF"), X = matrix(dat$psi0, ncol = 1),
+  estimand = "ATT", M = 1, replace = TRUE, ties = TRUE, Var.calc = 1
+)
+att_matching <- match_att$est
+data.frame(
+  estimand = "ATT",
+  risk_difference = att_matching,
+  percentage_points = 100 * att_matching
+)
+```
+
+### 3.2. Estimate the ATE
+
+Estimate the ATE by matching in both directions on the two-score distance.
+
+```{r}
+#| eval: false
+# Standardize both prognostic scores so they contribute comparably to distance.
+score_pair <- scale(cbind(dat$psi0, dat$psi1))
+
+# Match in both directions using both prognostic scores.
+match_ate <- Matching::Match(
+  Y = dat$y, Tr = as.integer(dat$treatment == "DMF"), X = score_pair,
+  estimand = "ATE", M = 1, replace = TRUE, ties = TRUE,
+  Weight.matrix = diag(2), Var.calc = 1
+)
+ate_matching <- match_ate$est
+data.frame(
+  estimand = "ATE",
+  risk_difference = ate_matching,
+  percentage_points = 100 * ate_matching
+)
+```
+
+### 3.3. Calculate and interpret matching-specific analytic 95% confidence intervals
+
+Calculate and interpret a matching-specific analytic 95% confidence interval for each estimate. The intervals condition on the prognostic scores.
+
+```{r}
+#| eval: false
+# Use standard errors returned by the matching procedures.
+matching_estimates <- c(att_matching, ate_matching)
+matching_se <- c(match_att$se, match_ate$se)
+
+# Calculate normal 95% confidence intervals.
+data.frame(
+  estimand = c("ATT", "ATE"),
+  estimate_per_100 = round(100 * matching_estimates, 1),
+  lower_95 = round(100 * (matching_estimates - qnorm(0.975) * matching_se), 1),
+  upper_95 = round(100 * (matching_estimates + qnorm(0.975) * matching_se), 1)
+)
+```
+
+## 4. Questions for discussion
+
+1. Why do the ATT and ATE use different averaging groups?
+2. Why does the ATT use $\widehat\psi_0$, while ATE procedures use both prognostic scores when treatment effects may vary?
+3. What do unsupported strata or poor matches imply for the target and reliability of an estimate?
+4. What do these confidence intervals quantify, and what do they not address?

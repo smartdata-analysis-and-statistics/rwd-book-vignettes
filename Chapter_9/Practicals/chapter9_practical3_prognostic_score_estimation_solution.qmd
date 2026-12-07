@@ -1,0 +1,150 @@
+---
+title: "Prognostic score estimation"
+subtitle: "Practical 3 — Worked solution"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+Fit treatment-specific outcome models, predict `psi0` and `psi1` for everyone, and inspect calibration and score support. **Related reading:** Chapter 9 sections 9.2 and 9.3.1–9.3.3, with assumptions in 9.3.2. Section 9.3.3 focuses on estimating the reference-treatment score; the second score and calibration checks extend the practical to ATE methods and model diagnostics.
+
+## Learning objectives
+
+- Define a prognostic score for a specified reference treatment.
+- Fit treatment-specific binary-outcome models and predict each potential-outcome risk for all patients.
+- Assess model calibration and whether predicted risks are supported in the target group.
+- Explain why confounders must be retained even if they contribute little to discrimination.
+- Distinguish prognostic-score estimation from estimating an ATE or ATT.
+
+## 1. Fit the treatment-specific outcome models
+
+Fit logistic regression models for relapse using the seven baseline predictors shown in the DAG: age, sex, prior relapse activity, baseline EDSS, previous DMT efficacy, disease duration, and MRI activity. Fit the TERI model among TERI patients and the DMF model among DMF patients.
+
+```{r}
+#| eval: true
+dat <- readRDS("data/chapter9_synthetic_data.rds")
+predictors <- y ~ age + female + high_prior_relapse_activity + elevated_baseline_edss +
+  prevDMTefficacy + disease_duration + mri_activity
+
+model_teri <- glm(predictors, data = dat, subset = treatment == "TERI",
+                  family = binomial())
+model_dmf <- glm(predictors, data = dat, subset = treatment == "DMF",
+                 family = binomial())
+
+```
+
+:::: {.callout-tip title="Comment: Fit treatment-specific outcome models"}
+The TERI model predicts relapse under TERI; the DMF model predicts relapse under DMF. Each is fitted among patients who received that treatment, using the same seven baseline predictors.
+::::
+
+## 2. Predict the potential-outcome risks for everyone
+
+Apply both fitted models to every patient: $\widehat\psi_0(X_i)$ predicts relapse risk under TERI and $\widehat\psi_1(X_i)$ predicts relapse risk under DMF. Compare the predicted-risk ranges between the observed treatment groups and note where they overlap. These predictions are not treatment-effect estimates; predictions outside a model's development range require extrapolation.
+
+```{r}
+#| eval: true
+dat$psi0 <- predict(model_teri, newdata = dat, type = "response")
+dat$psi1 <- predict(model_dmf, newdata = dat, type = "response")
+aggregate(cbind(psi0, psi1) ~ treatment, data = dat,
+          FUN = function(x) c(min = min(x), median = median(x), max = max(x)))
+
+```
+
+:::: {.callout-tip title="Comment: Generate scores for both groups"}
+Each model predicts relapse risk for everyone under its corresponding treatment. In this sample, the TERI and DMF prognostic-score ranges overlap substantially. Score overlap alone does not show that confounding has been removed.
+::::
+
+## 3. Check calibration and score support
+
+Compare observed and predicted relapse in each treatment group and inspect score overlap. Describe what these checks show, whether overlap establishes conditional exchangeability, and what further validation is needed.
+
+```{r}
+#| eval: true
+calibration_breaks <- unique(
+  quantile(dat$psi0[dat$treatment == "TERI"], probs = seq(0, 1, 0.1), na.rm = TRUE)
+)
+teri_data <- dat[dat$treatment == "TERI", ]
+teri_data$risk_group <- cut(
+  teri_data$psi0,
+  breaks = calibration_breaks,
+  include.lowest = TRUE
+)
+calibration_teri <- aggregate(
+  cbind(observed = y, predicted = psi0) ~ risk_group,
+  data = teri_data,
+  FUN = mean
+)
+calibration_teri
+
+dmf_data <- dat[dat$treatment == "DMF", ]
+dmf_breaks <- unique(quantile(dmf_data$psi1, probs = seq(0, 1, 0.1), na.rm = TRUE))
+dmf_data$risk_group <- cut(dmf_data$psi1, breaks = dmf_breaks, include.lowest = TRUE)
+calibration_dmf <- aggregate(
+  cbind(observed = y, predicted = psi1) ~ risk_group,
+  data = dmf_data,
+  FUN = mean
+)
+calibration_dmf
+
+plot(
+  calibration_teri$predicted, calibration_teri$observed,
+  xlab = "Mean predicted relapse risk",
+  ylab = "Observed relapse proportion",
+  pch = 19, col = "forestgreen",
+  xlim = c(0, 1), ylim = c(0, 1),
+  main = "Calibration in each model-development group"
+)
+points(calibration_dmf$predicted, calibration_dmf$observed,
+       pch = 17, col = "steelblue")
+abline(0, 1, lty = 2, col = "darkgreen")
+legend("topleft", legend = c("TERI model", "DMF model"),
+       pch = c(19, 17), col = c("forestgreen", "steelblue"), bty = "n")
+
+boxplot(
+  psi0 ~ treatment, data = dat,
+  col = c("forestgreen", "steelblue"),
+  xlab = "Observed treatment",
+  ylab = "Predicted relapse risk under TERI",
+  main = "TERI prognostic-score support"
+)
+boxplot(
+  psi1 ~ treatment, data = dat,
+  col = c("forestgreen", "steelblue"),
+  xlab = "Observed treatment",
+  ylab = "Predicted relapse risk under DMF",
+  main = "DMF prognostic-score support"
+)
+```
+
+:::: {.callout-tip title="Comment: Calibration and score support"}
+The score ranges overlap substantially: `psi0` spans about 0.035–0.288 in both treatment groups, and `psi1` spans about 0.058–0.421. Calibration points are generally near the diagonal, with some group-level differences (for example, the fifth TERI risk group has 11.0% observed versus 7.2% predicted relapse). Because calibration is checked in the same groups used to fit the models, it may look optimistic. Neither calibration nor overlap rules out unmeasured confounding or proves exchangeability.
+::::
+
+## Questions for discussion
+
+:::: {.callout-tip title="Questions for discussion"}
+
+**What does the TERI prognostic score estimate, and why is the model fit among TERI patients?**
+
+**Reply.** The TERI prognostic score estimates each person's expected relapse under TERI given baseline covariates. Fit it among TERI patients because their observed outcome is the outcome under TERI. For ATE methods that allow effect modification, a second model estimates expected relapse under DMF among DMF patients.
+
+**Why should important confounders remain in the model even if removing one barely changes predictive performance?**
+
+**Reply.** Predictor inclusion should be guided by the causal role of measured baseline variables, not only by changes in AUC. A variable can be an important confounder even if it contributes little to prediction discrimination.
+
+**What do calibration and prognostic-score overlap tell you? What do they not establish?**
+
+**Reply.** Calibration describes agreement between predicted and observed relapse in each model-development group; prognostic-score overlap shows whether both treatment groups have similar predicted risks under TERI and under DMF. These diagnostics do not prove conditional exchangeability, rule out unmeasured confounding, or guarantee correct predictions for DMF patients.
+
+**What can this dataset tell you about positivity, and what cannot be concluded from the observed treatment counts alone?**
+
+**Reply.** Marginal treatment counts and overlapping prognostic-score distributions are useful diagnostics, but neither proves positivity for every baseline-covariate profile. Examine conditional treatment probabilities and covariate support, and define the target population before estimating an effect.
+
+::::

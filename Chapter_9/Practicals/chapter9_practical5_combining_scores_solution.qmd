@@ -1,0 +1,306 @@
+---
+title: "Combining propensity scores and prognostic scores"
+subtitle: "Practical 5 — Worked solution"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+This practical estimates ATT and ATE using double-score matching and augmented inverse-probability weighting (AIPW). **Related reading:** Chapter 9 sections 9.4.3 (double-score matching) and 9.4.1.2 (AIPW). The method descriptions below give the section references specific to each procedure.
+
+**Dataset and overlap:** This practical uses the same `chapter9_synthetic_data.rds` as the earlier practicals. Practical 2 shows that both scores overlap in this cohort. We focus on the prognostic score because it models relapse risk under TERI and includes additional outcome predictors; this is a choice for the teaching analysis, not evidence that the propensity score is invalid. AIPW and matching on both scores still use the propensity score and require adequate support. The setup checks the fitted-score ranges; overlap does not prove all causal assumptions.
+
+## Learning objectives
+
+- Estimate ATT and ATE using double-score matching and AIPW.
+- Calculate and interpret 95% confidence intervals.
+- Compare results across both methods and Practical 4.
+
+## Load data and calculate scores
+
+Calculate the two prognostic scores as in Practical 4, then estimate the propensity score `ps`, the probability of receiving DMF.
+
+```{r}
+#| eval: true
+# STEP 1: load the observed cohort and fit treatment-specific outcome models.
+dat <- readRDS("data/chapter9_synthetic_data.rds")
+outcome_formula <- y ~ age + female + high_prior_relapse_activity +
+  elevated_baseline_edss + prevDMTefficacy + disease_duration + mri_activity
+model_teri <- glm(outcome_formula, data = dat, subset = treatment == "TERI",
+                  family = binomial())
+model_dmf <- glm(outcome_formula, data = dat, subset = treatment == "DMF",
+                 family = binomial())
+dat$psi0 <- predict(model_teri, newdata = dat, type = "response")
+dat$psi1 <- predict(model_dmf, newdata = dat, type = "response")
+
+# STEP 2: fit the DMF propensity model and predict treatment probabilities.
+propensity_formula <- treatment ~ age + female +
+  high_prior_relapse_activity + elevated_baseline_edss
+fit_ps <- glm(propensity_formula, data = dat, family = binomial())
+dat$ps <- predict(fit_ps, newdata = dat, type = "response")
+aggregate(ps ~ treatment, data = dat,
+          FUN = function(x) c(min = min(x), max = max(x)))
+
+```
+
+:::: {.callout-tip title="Comment: Dataset and overlap"}
+The fitted propensity ranges overlap (about 0.077–0.760 for TERI and 0.090–0.760 for DMF), making the shared cohort appropriate for demonstrating the combined estimators. This observed overlap does not prove positivity for every covariate profile or establish the other causal assumptions.
+::::
+
+## 1. Matching using both scores
+
+Matching pairs patients with similar propensity and TERI prognostic scores, then compares their outcomes. Matching is with replacement. **Related reading:** Chapter 9 section 9.4.3; Leacy and Stuart (2014).
+
+### 1.1. Estimate the ATT and ATE
+
+Estimate the ATT by matching DMF starters to TERI patients. Estimate the ATE by matching in both directions.
+
+```{r}
+#| eval: true
+# STEP 1: standardize both scores so they contribute comparably to distance.
+both_scores <- scale(cbind(dat$ps, dat$psi0))
+
+# STEP 2: estimate the ATT by matching each DMF patient to TERI.
+match_att <- Matching::Match(
+  # Matching::Match requires a numeric 0/1 treatment indicator.
+  Y = dat$y, Tr = as.integer(dat$treatment == "DMF"), X = both_scores,
+  estimand = "ATT", M = 1, replace = TRUE, ties = TRUE,
+  Weight.matrix = diag(2), Var.calc = 1
+)
+
+# STEP 3: estimate the ATE by matching in both treatment directions.
+match_ate <- Matching::Match(
+  # Convert the TERI/DMF factor only at this function boundary.
+  Y = dat$y, Tr = as.integer(dat$treatment == "DMF"), X = both_scores,
+  estimand = "ATE", M = 1, replace = TRUE, ties = TRUE,
+  Weight.matrix = diag(2), Var.calc = 1
+)
+
+# Display point estimates.
+matching_point <- data.frame(
+  estimand = c("ATT", "ATE"),
+  estimate_per_100 = 100 * c(match_att$est, match_ate$est)
+)
+matching_point
+```
+
+:::: {.callout-tip title="Comment: ATT and ATE matching"}
+Standardizing puts both scores on comparable scales, so one does not dominate the distance just because it varies more. ATT matching compares each DMF starter with a TERI patient because the ATT targets DMF starters. ATE matching goes in both directions to represent the full cohort under both treatments.
+::::
+
+### 1.2. 95% confidence intervals for matching
+
+Use the matching-specific standard errors returned by `Matching::Match` to calculate analytic 95% confidence intervals.
+
+```{r}
+#| eval: true
+# STEP 1: collect each matching estimate and its matching-specific standard error.
+matching_results <- data.frame(
+  method = "Matching on both scores",
+  estimand = c("ATT", "ATE"),
+  estimate = c(match_att$est, match_ate$est),
+  standard_error = c(match_att$se, match_ate$se)
+)
+
+# STEP 2: form normal 95% intervals and report per 100 patients.
+matching_results$estimate_per_100 <- 100 * matching_results$estimate
+matching_results$lower_95 <- 100 * (matching_results$estimate -
+  qnorm(0.975) * matching_results$standard_error)
+matching_results$upper_95 <- 100 * (matching_results$estimate +
+  qnorm(0.975) * matching_results$standard_error)
+matching_results[c("estimand", "estimate_per_100", "lower_95", "upper_95")]
+```
+
+:::: {.callout-tip title="Comment: Matching confidence intervals"}
+The matching estimates are +6.7 points for the ATT (95% CI 4.4–9.0) and +5.2 for the ATE (3.1–7.3). The matching-specific variance accounts for sampling variation in the matched outcomes but conditions on the estimated scores, so score-fitting uncertainty is omitted. The ATE targets the full cohort only to the extent that suitable matches are available.
+::::
+
+
+
+## 2. AIPW — Augmented inverse-probability weighting
+
+AIPW combines predicted outcomes with propensity-weighted corrections based on observed outcomes. Under the causal assumptions, it can remain consistent if either the propensity or outcome model is correct. **Related reading:** Chapter 9 section 9.4.1.2; Mercatanti and Li (2014) for an ATT version. Estimate ATT and ATE, then use a bootstrap to quantify uncertainty.
+
+### 2.1. Estimate ATT and ATE
+
+Calculate the ATT among DMF starters and the ATE across the full cohort.
+
+```{r}
+#| eval: true
+# Avoid division by zero if a fitted propensity is numerically 0 or 1.
+e <- pmin(pmax(dat$ps, 1e-6), 1 - 1e-6)
+
+# STEP 2: calculate the ATT using TERI risk predictions and weighted residuals.
+teri_att_weights <- e[dat$treatment == "TERI"] / (1 - e[dat$treatment == "TERI"])
+att_aipw <- mean(dat$y[dat$treatment == "DMF"] - dat$psi0[dat$treatment == "DMF"]) -
+  sum(teri_att_weights * (dat$y[dat$treatment == "TERI"] - dat$psi0[dat$treatment == "TERI"])) /
+  sum(dat$treatment == "DMF")
+
+# STEP 3: calculate the ATE using both outcome predictions and residual corrections.
+ate_aipw <- mean(
+  dat$psi1 - dat$psi0 +
+    (dat$treatment == "DMF") * (dat$y - dat$psi1) / e -
+    (dat$treatment == "TERI") * (dat$y - dat$psi0) / (1 - e)
+)
+
+# STEP 4: display risk differences as percentage points.
+aipw_point <- data.frame(
+  estimand = c("ATT", "ATE"),
+  estimate_per_100 = 100 * c(att_aipw, ate_aipw)
+)
+aipw_point
+```
+
+:::: {.callout-tip title="Comment: AIPW estimates"}
+Clipping protects the weight calculations from division by exactly zero; it does not fix poor overlap. The ATT uses the TERI outcome model because it needs the untreated relapse risk for DMF starters. The ATE compares predicted risks under both treatments across everyone, so it uses both outcome models.
+::::
+
+### 2.2. 95% confidence intervals for AIPW
+
+For AIPW, bootstrap patients and refit the propensity model and both outcome models in each sample. Unlike the matching interval below, this carries score-fitting uncertainty through the entire AIPW procedure.
+
+```{r}
+#| eval: true
+# STEP 1: define the prognostic model to refit in each bootstrap sample.
+prognostic_formula <- y ~ age + female + high_prior_relapse_activity +
+  elevated_baseline_edss + prevDMTefficacy + disease_duration + mri_activity
+
+# STEP 2: choose the number of bootstrap samples and set a reproducible seed.
+set.seed(2026)
+B_aipw <- 200
+
+# STEP 3: resample patients, refit outcome and propensity models, and estimate both effects.
+aipw_boot <- replicate(B_aipw, {
+  rows <- sample.int(nrow(dat), size = nrow(dat), replace = TRUE)
+  d <- dat[rows, , drop = FALSE]
+
+  fit0_b <- glm(prognostic_formula, data = d, subset = treatment == "TERI",
+                family = binomial())
+  fit1_b <- glm(prognostic_formula, data = d, subset = treatment == "DMF",
+                family = binomial())
+  fitps_b <- glm(propensity_formula, data = d, family = binomial())
+
+  psi0_b <- predict(fit0_b, newdata = d, type = "response")
+  psi1_b <- predict(fit1_b, newdata = d, type = "response")
+  e_b <- pmin(pmax(predict(fitps_b, newdata = d, type = "response"), 1e-6),
+              1 - 1e-6)
+
+  att_b <- mean(d$y[(d$treatment == "DMF")] - psi0_b[(d$treatment == "DMF")]) -
+    sum((e_b[(d$treatment == "TERI")] / (1 - e_b[(d$treatment == "TERI")])) *
+          (d$y[(d$treatment == "TERI")] - psi0_b[(d$treatment == "TERI")])) / sum((d$treatment == "DMF"))
+  ate_b <- mean(psi1_b - psi0_b +
+    (d$treatment == "DMF") * (d$y - psi1_b) / e_b -
+    (d$treatment == "TERI") * (d$y - psi0_b) / (1 - e_b))
+
+  c(ATT = att_b, ATE = ate_b)
+})
+
+# STEP 4: calculate percentile limits and assemble the AIPW results.
+aipw_ci <- t(apply(aipw_boot, 1, quantile,
+                   probs = c(0.025, 0.975), na.rm = TRUE))
+aipw_results <- data.frame(
+  method = "AIPW",
+  estimand = c("ATT", "ATE"),
+  estimate = c(att_aipw, ate_aipw),
+  lower = aipw_ci[, 1],
+  upper = aipw_ci[, 2]
+)
+aipw_results$estimate_per_100 <- 100 * aipw_results$estimate
+aipw_results$lower_95 <- 100 * aipw_results$lower
+aipw_results$upper_95 <- 100 * aipw_results$upper
+aipw_results[c("estimand", "estimate_per_100", "lower_95", "upper_95")]
+```
+
+:::: {.callout-tip title="Comment: AIPW confidence intervals"}
+The AIPW estimates are +5.6 points for the ATT (95% CI 3.8–7.6) and +5.6 for the ATE (3.8–7.5). The bootstrap refits the propensity and outcome models, so its intervals include uncertainty from fitting those models. With 200 resamples, the percentile limits are approximate; the method still relies on adequate overlap and causal assumptions.
+::::
+
+## 3. Compare ATT and ATE estimates from Practicals 4 and 5
+
+Enter the Practical 4 estimates and confidence limits below. Practical 5 results are added from the estimates calculated above. The plot separates ATT and ATE into facets with shared scales. Dashed lines mark the known effects from this simulation's data-generating process; real observational data have no known true effect.
+
+```{r}
+#| eval: true
+# Enter the Practical 4 estimates, then add this practical's results.
+comparison_results <- data.frame(
+  method = rep(c("Direct substitution", "Prognostic stratification",
+                 "Prognostic-score matching", "Matching on both scores", "AIPW"), each = 2),
+  estimand = rep(c("ATT", "ATE"), times = 5),
+  estimate_per_100 = c(5.6, 5.6, 5.8, 5.9, 6.1, 5.8, matching_results$estimate_per_100,
+                       aipw_results$estimate_per_100),
+  lower_95 = c(3.7, 3.7, 3.9, 4.2, 4.0, 3.7, matching_results$lower_95, aipw_results$lower_95),
+  upper_95 = c(7.6, 7.4, 7.7, 7.7, 8.1, 7.9, matching_results$upper_95, aipw_results$upper_95)
+)
+
+# Recover the simulation's expected effects from its known outcome model.
+# These are teaching references, not quantities available in real data.
+lp0 <- -3.1 - 0.012 * (dat$age - 44) + 0.10 * dat$female +
+  0.20 * (dat$prevDMTefficacy == "None") +
+  0.12 * (dat$prevDMTefficacy == "Medium_high_efficacy") +
+  0.15 * dat$disease_duration / 10 + 0.18 * dat$mri_activity +
+  0.55 * dat$high_prior_relapse_activity +
+  0.55 * dat$elevated_baseline_edss
+true_risk_difference <- plogis(lp0 + 0.60) - plogis(lp0)
+true_effects <- data.frame(
+  estimand = c("ATT", "ATE"),
+  true_per_100 = 100 * c(
+    mean(true_risk_difference[dat$treatment == "DMF"]),
+    mean(true_risk_difference)
+  )
+)
+
+# Plot estimates and intervals in facets that share both scales.
+method_levels <- c("Direct substitution", "Prognostic stratification",
+                   "Prognostic-score matching", "Matching on both scores", "AIPW")
+comparison_results$method <- factor(comparison_results$method, levels = rev(method_levels))
+comparison_results$estimand <- factor(comparison_results$estimand, levels = c("ATT", "ATE"))
+true_effects$estimand <- factor(true_effects$estimand, levels = c("ATT", "ATE"))
+ggplot2::ggplot(comparison_results, ggplot2::aes(y = method, x = estimate_per_100)) +
+  ggplot2::geom_vline(xintercept = 0, linetype = "dotted", color = "gray45") +
+  ggplot2::geom_vline(data = true_effects,
+    ggplot2::aes(xintercept = true_per_100), inherit.aes = FALSE,
+    linetype = "dashed", color = "firebrick") +
+  ggplot2::geom_errorbar(ggplot2::aes(xmin = lower_95, xmax = upper_95),
+                         width = 0.18) +
+  ggplot2::geom_point(size = 2) +
+  ggplot2::facet_grid(. ~ estimand, scales = "fixed", axes = "margins") +
+  ggplot2::labs(x = "Risk difference (percentage points)", y = NULL,
+                title = "Treatment-effect estimates and 95% confidence intervals",
+                caption = "Red dashed line: known expected effect in the simulation") +
+  ggplot2::theme_minimal() +
+  ggplot2::theme(panel.spacing = grid::unit(1, "lines"))
+```
+:::: {.callout-tip title="Comment: Comparing results across practicals"}
+Across these methods, estimates range from +5.6 to +6.7 points for the ATT and +5.2 to +5.9 for the ATE. The both-score match gives the highest ATT and lowest ATE estimate; AIPW is close to direct substitution. All plotted confidence intervals include the simulation's expected effect (about +6.4 points for ATT and +6.1 for ATE). The intervals differ because the methods use different variance calculations: the AIPW bootstrap refits its models, while the matching intervals condition on fitted scores. AIPW intervals are narrower than both-score matching intervals in this run, but that is specific to these data and does not imply AIPW is always more precise. The red dashed line is a known benchmark only because the data are simulated.
+::::
+
+## Questions for discussion
+
+:::: {.callout-tip title="Questions and replies"}
+**Why are estimates for the same target (ATT or ATE) not identical across methods?**
+Each method adjusts for confounding differently and relies on different modeling or matching choices. Sampling variation also makes estimates differ. The confidence intervals show their uncertainty; small differences do not necessarily mean the methods conflict.
+
+**Are all the confidence intervals calculated in the same way?**
+No. Practical 4 uses a delta-method variance for direct substitution, a within-stratum variance treating scores and cutpoints as fixed, and a matching-specific analytic variance conditional on the scores. Practical 5 uses matching-specific analytic variance for matching and a full-procedure bootstrap for AIPW. They handle score-estimation uncertainty differently; do not use interval overlap alone as a formal test that estimates agree.
+
+**Do similar estimates prove that the assumptions hold?**
+No. Agreement across methods is reassuring only in a limited sense. All methods can share bias from unmeasured confounding, poor overlap, or model misspecification.
+::::
+
+## References
+
+- Nguyen, T.-L., and T. P. A. Debray. “Confounding adjustment using prognostic score methods.” Chapter 9 in *Comparative Effectiveness and Personalized Medicine Research Using Real-World Data*. Chapman & Hall/CRC. [https://doi.org/10.1201/9781003300809-9](https://doi.org/10.1201/9781003300809-9).
+- Hansen, B. B. (2008). “The Prognostic Analogue of the Propensity Score.” *Biometrika*, 95(2), 481–488. [https://doi.org/10.1093/biomet/asn004](https://doi.org/10.1093/biomet/asn004).
+- Robins, J. (1986). “A New Approach to Causal Inference in Mortality Studies with a Sustained Exposure Period—Application to Control of the Healthy Worker Survivor Effect.” *Mathematical Modelling*, 7(9–12), 1393–1512. [https://doi.org/10.1016/0270-0255(86)90088-6](https://doi.org/10.1016/0270-0255(86)90088-6).
+- Wyss, R., et al. (2015). “Matching on the Disease Risk Score in Comparative Effectiveness Research of New Treatments.” *Pharmacoepidemiology and Drug Safety*, 24(9), 951–961. [https://doi.org/10.1002/pds.3810](https://doi.org/10.1002/pds.3810).
+- Leacy, F. P., and E. A. Stuart (2014). “On the joint use of propensity and prognostic scores in estimation of the average treatment effect on the treated: a simulation study.” *Statistics in Medicine*, 33(20), 3488–3508. [https://doi.org/10.1002/sim.6030](https://doi.org/10.1002/sim.6030).
+- Lunceford, J. K., and M. Davidian (2004). “Stratification and Weighting via the Propensity Score in Estimation of Causal Treatment Effects: A Comparative Study.” *Statistics in Medicine*, 23(19), 2937–2960. [https://doi.org/10.1002/sim.1903](https://doi.org/10.1002/sim.1903).
+- Bang, H., and J. M. Robins (2005). “Doubly Robust Estimation in Missing Data and Causal Inference Models.” *Biometrics*, 61(4), 962–973. [https://doi.org/10.1111/j.1541-0420.2005.00377.x](https://doi.org/10.1111/j.1541-0420.2005.00377.x).
+- Mercatanti, A., and F. Li (2014). “Do Debit Cards Increase Household Spending? Evidence from a Semiparametric Causal Analysis of a Survey.” *Annals of Applied Statistics*, 8(4). [https://doi.org/10.1214/14-AOAS784](https://doi.org/10.1214/14-AOAS784).

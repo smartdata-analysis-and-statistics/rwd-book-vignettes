@@ -14,7 +14,7 @@ format:
 
 # Welcome
 
-This site brings together practicals on comparative effectiveness with real-world data. Chapter 7 focuses on average treatment effects and propensity-score adjustment; Chapter 8 focuses on effect modification; Chapter 10 focuses on missing-data exploration and multiple imputation.
+This site brings together practicals on comparative effectiveness with real-world data. The chapters cover propensity and prognostic scores, effect modification, and missing-data methods.
 
 The practical collections include learner task pages; worked solutions are linked where available.
 
@@ -46,6 +46,20 @@ These seven practicals use a shared simulated cohort to compare DMF with TERI. T
 
 [Open the Chapter 8 practicals index](Chapter_8/index.html) for the shared data description and links to all seven activities.
 
+## Chapter 9: Confounding adjustment using prognostic score methods
+
+These five practicals use one simulated TERI-DMF cohort to explore propensity and prognostic scores, estimate treatment effects, and combine the two scores.
+
+| Practical | Focus | Task | Worked solution |
+|---|---|---|---|
+| 1. Data exploration | Explore the cohort and its data-generating diagram. | [Open the task](Chapter_9/Practicals/chapter9_practical1_data_exploration_task.html) | [Open the solution](Chapter_9/Practicals/chapter9_practical1_data_exploration_solution.html) |
+| 2. Propensity vs Prognostic score | Compare the scores and evaluate their assumptions. | [Open the task](Chapter_9/Practicals/chapter9_practical2_propensity_vs_prognostic_task.html) | [Open the solution](Chapter_9/Practicals/chapter9_practical2_propensity_vs_prognostic_solution.html) |
+| 3. Prognostic score estimation | Fit and assess treatment-specific outcome models. | [Open the task](Chapter_9/Practicals/chapter9_practical3_prognostic_score_estimation_task.html) | [Open the solution](Chapter_9/Practicals/chapter9_practical3_prognostic_score_estimation_solution.html) |
+| 4. Treatment effect estimation using the prognostic score | Estimate ATT and ATE using direct substitution, stratification, and matching. | [Open the task](Chapter_9/Practicals/chapter9_practical4_treatment_effect_estimation_task.html) | [Open the solution](Chapter_9/Practicals/chapter9_practical4_treatment_effect_estimation_solution.html) |
+| 5. Combining propensity scores and prognostic scores | Estimate treatment effects using two-score matching and AIPW. | [Open the task](Chapter_9/Practicals/chapter9_practical5_combining_scores_task.html) | [Open the solution](Chapter_9/Practicals/chapter9_practical5_combining_scores_solution.html) |
+
+[Open the Chapter 9 practicals index](Chapter_9/Practicals/index.html) for learning objectives and dataset details.
+
 ## Chapter 10: Missing data
 
 These practicals explore incomplete study data and use multiple imputation before estimating treatment effects.
@@ -59,7 +73,17 @@ Work through the activities in order: **Exploration** builds familiarity with th
 
 ## Chapter 14: Dealing with irregular and informative visits
 
-These practicals use simulated longitudinal EDSS data to study irregular visits and treatment-effect estimation for DMF versus TERI. The five activities cover causal structures, data exploration, complete-case analysis, doubly weighted estimation, and multiple imputation. See the [Chapter 14 practicals and data](Chapter_14/index.html).
+These five practicals use simulated longitudinal EDSS data to study irregular visits and treatment-effect estimation for DMF versus TERI.
+
+| Practical | Focus | Task | Worked solution |
+|---|---|---|---|
+| 1. Causal structures | Read the data-generating DAGs. | [Open the task](Chapter_14/chapter14_practical1_task.html) | [Open the solution](Chapter_14/chapter14_practical1_solution.html) |
+| 2. Data exploration | Explore the longitudinal cohort and visit patterns. | [Open the task](Chapter_14/chapter14_practical2_task.html) | [Open the solution](Chapter_14/chapter14_practical2_solution.html) |
+| 3. Complete-case analysis | Estimate the treatment effect using observed complete cases. | [Open the task](Chapter_14/chapter14_practical3_task.html) | [Open the solution](Chapter_14/chapter14_practical3_solution.html) |
+| 4. Multiple imputation | Impute unobserved longitudinal EDSS measurements. | [Open the task](Chapter_14/chapter14_practical4_task.html) | [Open the solution](Chapter_14/chapter14_practical4_solution.html) |
+| 5. Doubly weighted analysis and comparison | Account for treatment and visit processes, then compare methods. | [Open the task](Chapter_14/chapter14_practical5_task.html) | [Open the solution](Chapter_14/chapter14_practical5_solution.html) |
+
+[Open the Chapter 14 practicals index](Chapter_14/index.html) for learning objectives and dataset details.
 
 ## Getting started
 

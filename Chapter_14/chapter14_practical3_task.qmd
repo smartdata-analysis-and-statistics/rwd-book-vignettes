@@ -22,6 +22,8 @@ This practical starts the treatment-effect analyses. First, estimate the month-6
 
 The outcome is EDSS at month 60, and the contrast is the marginal mean under DMF minus the marginal mean under TERI. Treatment is not randomized in this dataset, so we use inverse probability of treatment weights (IPTW). The propensity score estimates each patient's probability of receiving their observed treatment from measured baseline covariates. Weighting gives greater influence to patients whose treatment was less likely given those covariates, aiming to make the treatment groups more comparable on measured factors. This approach requires adequate overlap and no important unmeasured confounding.
 
+**Related reading:** [Book Chapter 14, sections 14.3 and 14.6.1–14.6.2](https://doi.org/10.1201/9781003300809-14) covers treatment-effect estimation and the weighted case study. [Pullenayegum and Lim (2016)](https://doi.org/10.1177/0962280214536537), listed in the chapter references, review irregular observation patterns and assumptions.
+
 ## Learning objectives
 
 - Explain why IPTW is used to estimate a marginal treatment effect in this observational dataset.

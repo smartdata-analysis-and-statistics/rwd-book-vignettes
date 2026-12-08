@@ -18,6 +18,8 @@ This solution follows the [learner task](chapter14_practical3_task.qmd). It uses
 
 This practical starts the treatment-effect analyses. The month-60 effect is first estimated using the complete simulated dataset as a reference, then the IPTW analysis is repeated among patients with observed month-60 EDSS (complete-case analysis). Later practicals introduce methods for addressing missing outcomes.
 
+**Related reading:** [Book Chapter 14, sections 14.3 and 14.6.1–14.6.2](https://doi.org/10.1201/9781003300809-14) covers treatment-effect estimation and the weighted case study. [Pullenayegum and Lim (2016)](https://doi.org/10.1177/0962280214536537), listed in the chapter references, review irregular observation patterns and assumptions.
+
 ## Learning objectives
 
 - Explain the role of treatment weights in a marginal treatment-effect analysis.

@@ -18,7 +18,7 @@ execute:
 ::: {.callout-note title="How to use this solution"}
 This solution follows the [student task](chapter8_practical2_task.qmd). Try the tasks before reading the suggested answers.
 :::
-The difference between effect modification and interaction described by [Bours (2021)](https://doi.org/10.1016/j.jclinepi.2021.01.022) is primarily causal, not statistical. In both cases, the effect of a variable `T` on an outcome `Y` depends on another variable `M`. What changes is the research question.
+The difference between effect modification and interaction described by [Knol and VanderWeele (2012)](https://doi.org/10.1093/ije/dyr218) is primarily causal, not statistical. In both cases, the effect of a variable `T` on an outcome `Y` depends on another variable `M`. What changes is the research question.
 
 # Learning objectives
 
@@ -137,7 +137,7 @@ The risk difference is DMF risk minus TERI risk; a negative value means lower ob
 
 ## 1.2 Interaction
 
-In the causal sense, **interaction** asks how two exposures jointly affect the same outcome. The two exposures have equal status: the effect of `T` may depend on `M`, and the effect of `M` may also depend on `T`. This is a symmetric question about their joint effects, unlike effect modification, where one exposure is the focus and the other defines subgroups ([Bours, 2021](https://doi.org/10.1016/j.jclinepi.2021.01.022)).
+In the causal sense, **interaction** asks how two exposures jointly affect the same outcome. The two exposures have equal status: the effect of `T` may depend on `M`, and the effect of `M` may also depend on `T`. This is a symmetric question about their joint effects, unlike effect modification, where one exposure is the focus and the other defines subgroups ([Knol and VanderWeele, 2012](https://doi.org/10.1093/ije/dyr218)).
 
 In the diagram, treatment `T` (TERI versus DMF) and previous-efficacy group `M` (Low versus High) both point to relapse `Y`. Here, `M` is a patient characteristic, so the four observed groups illustrate the joint comparison rather than two interventions.
 
@@ -240,6 +240,6 @@ This table uses the DAG and crude risks shown in the practical. Gender and prior
 ::: {.callout-tip title="Discussion answers"}
 
 - **Which diagram shows each question?** The left diagram represents the subgroup question; the right shows a model-based product term.
-- **When is each analysis useful?** Effect-modification analysis is useful when the question is whether a treatment's effect differs across patient groups, especially when deciding which group to target or where to direct limited resources. Here, it helps compare DMF's effect between patients with Low and High previous DMT efficacy. The current contrasts are crude, so they describe the groups and do not by themselves establish which group should receive DMF. Interaction analysis is useful when the question concerns two causal interventions acting together—for example, whether combining two treatments or a treatment and a preventive intervention produces a joint effect that differs from their separate effects. It can also help investigate how interventions act together. Previous DMT efficacy is a patient characteristic rather than an intervention, so effect modification is the more direct framing for this example. [Bours (2021, section 3.1)](https://www.sciencedirect.com/science/article/pii/S0895435621000330#sec0011) discusses subgroup targeting in relation to effect modification and intervention combinations and causal mechanisms in relation to interaction.
+- **When is each analysis useful?** Effect-modification analysis is useful when the question is whether a treatment's effect differs across patient groups, especially when deciding which group to target or where to direct limited resources. Here, it helps compare DMF's effect between patients with Low and High previous DMT efficacy. The current contrasts are crude, so they describe the groups and do not by themselves establish which group should receive DMF. Interaction analysis is useful when the question concerns two causal interventions acting together—for example, whether combining two treatments or a treatment and a preventive intervention produces a joint effect that differs from their separate effects. It can also help investigate how interventions act together. Previous DMT efficacy is a patient characteristic rather than an intervention, so effect modification is the more direct framing for this example. [Knol and VanderWeele (2012)](https://doi.org/10.1093/ije/dyr218) give recommendations for presenting effect-modification and interaction analyses.
 
 :::

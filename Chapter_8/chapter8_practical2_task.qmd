@@ -19,7 +19,7 @@ execute:
 Complete the tasks and discussion questions before opening the [worked solution](chapter8_practical2_solution.qmd). This practical uses the same simulated cohort introduced in [Practical 1](chapter8_practical1_task.qmd).
 :::
 
-The difference between effect modification and interaction described by [Bours (2021)](https://doi.org/10.1016/j.jclinepi.2021.01.022) is primarily causal, not statistical. In both cases, the effect of a variable `T` on an outcome `Y` depends on another variable `M`. What changes is the research question.
+The difference between effect modification and interaction described by [Knol and VanderWeele (2012)](https://doi.org/10.1093/ije/dyr218) is primarily causal, not statistical. In both cases, the effect of a variable `T` on an outcome `Y` depends on another variable `M`. What changes is the research question.
 
 # Learning objectives
 
@@ -130,7 +130,7 @@ The risk difference is calculated as DMF risk minus TERI risk; a negative value 
 
 ## 1.2 Interaction
 
-In the causal sense, **interaction** asks how two exposures jointly affect the same outcome. The two exposures have equal status: the effect of `T` may depend on `M`, and the effect of `M` may also depend on `T`. This is a symmetric question about their joint effects, unlike effect modification, where one exposure is the focus and the other defines subgroups ([Bours, 2021](https://doi.org/10.1016/j.jclinepi.2021.01.022)).
+In the causal sense, **interaction** asks how two exposures jointly affect the same outcome. The two exposures have equal status: the effect of `T` may depend on `M`, and the effect of `M` may also depend on `T`. This is a symmetric question about their joint effects, unlike effect modification, where one exposure is the focus and the other defines subgroups ([Knol and VanderWeele, 2012](https://doi.org/10.1093/ije/dyr218)).
 
 In the diagram, treatment `T` (TERI versus DMF) and previous-efficacy group `M` (Low versus High) both point to relapse `Y`. Here, `M` is a patient characteristic, so the four observed groups illustrate the joint comparison rather than two interventions.
 
@@ -175,7 +175,7 @@ Here `M=0` (Low) and `M=1` (High) identify patient subgroups. The table uses cru
 | Additive: risk difference | `RD_0 = R10 − R00 = `r sprintf("%+.2f%%", 100 * (p10 - p00))`` | `RD_1 = R11 − R01 = `r sprintf("%+.2f%%", 100 * (p11 - p01))`` | `RD_1 − RD_0 = `r sprintf("%+.2f%%", 100 * interaction_excess)`` |
 | Multiplicative: risk ratio | `RR_0 = R10 / R00 = `r sprintf("%.2f", p10 / p00)`` | `RR_1 = R11 / R01 = `r sprintf("%.2f", p11 / p01)`` | `RR_1 / RR_0 = `r sprintf("%.2f", (p11 / p01) / (p10 / p00))`` |
 
-In this crude example, the risk difference is `r sprintf("%+.2f", 100 * (p10 - p00))` percentage points in Low efficacy and `r sprintf("%+.2f", 100 * (p11 - p01))` percentage points in High efficacy. The risk ratios are `r sprintf("%.2f", p10 / p00)` and `r sprintf("%.2f", p11 / p01)`, respectively. Practical 3 uses adjusted analyses to assess causal treatment effects. Here, effect modification appears on both scales, but in other analyses it may appear on the additive scale and not the multiplicative scale, or vice versa ([Bours, 2021](https://doi.org/10.1016/j.jclinepi.2021.01.022)).
+In this crude example, the risk difference is `r sprintf("%+.2f", 100 * (p10 - p00))` percentage points in Low efficacy and `r sprintf("%+.2f", 100 * (p11 - p01))` percentage points in High efficacy. The risk ratios are `r sprintf("%.2f", p10 / p00)` and `r sprintf("%.2f", p11 / p01)`, respectively. Practical 3 uses adjusted analyses to assess causal treatment effects. Here, effect modification appears on both scales, but in other analyses it may appear on the additive scale and not the multiplicative scale, or vice versa ([Knol and VanderWeele, 2012](https://doi.org/10.1093/ije/dyr218)).
 
 # 3. Read the DAG representations
 

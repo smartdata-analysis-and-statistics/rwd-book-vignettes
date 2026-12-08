@@ -254,7 +254,6 @@ Complete the diagnostic comparison below using the results from Practicals 2–5
 # References
 
 - Austin, P. C. (2011). An introduction to propensity score methods for reducing the effects of confounding in observational studies. *Multivariate Behavioral Research, 46*(3), 399–424. [https://doi.org/10.1080/00273171.2011.568786](https://doi.org/10.1080/00273171.2011.568786)
-- Austin, P. C. (2009). Balance diagnostics for comparing the distribution of baseline covariates between treatment groups in propensity-score matched samples. *Statistics in Medicine, 28*(25), 3083–3107. [https://doi.org/10.1002/sim.3697](https://doi.org/10.1002/sim.3697)
 - Jiang, T., Simoneau, G., Shen, C., Pellegrini, F., & De Moor, C. (2026). Confounding adjustment using propensity score methods. In T. P. A. Debray, T.-L. Nguyen, & R. W. Platt (Eds.), *Comparative Effectiveness and Personalized Medicine Research Using Real-World Data* (pp. 99–123). CRC Press. [https://doi.org/10.1201/9781003300809-7](https://doi.org/10.1201/9781003300809-7)
 - Debray, T. P. A., Nguyen, T.-L., & Platt, R. W. (Eds.). (2026). *Comparative Effectiveness and Personalized Medicine Research Using Real-World Data*. CRC Press. [https://doi.org/10.1201/9781003300809](https://doi.org/10.1201/9781003300809)
 - Rosenbaum, P. R., & Rubin, D. B. (1983). The central role of the propensity score in observational studies for causal effects. *Biometrika, 70*(1), 41–55. [https://doi.org/10.1093/biomet/70.1.41](https://doi.org/10.1093/biomet/70.1.41)

@@ -253,13 +253,15 @@ Across all ten approaches, the DMF-versus-TERI OR is lower in the Low-efficacy g
 
 # References
 
-The following sources are cited across the Chapter 8 practicals.
+The method-specific sources listed below are also in the Book Chapter 8 bibliography.
 
-1. Bours, M. J. L. (2021). [Tutorial: A nontechnical explanation of the counterfactual definition of effect modification and interaction](https://doi.org/10.1016/j.jclinepi.2021.01.022). *Journal of Clinical Epidemiology, 134*, 113–124.
-2. Bours, M. J. L. (2023). [Interaction in theory and in practice: Evaluating combinations of exposures in epidemiologic research](https://doi.org/10.1093/aje/kwad034). *American Journal of Epidemiology, 192*(6), 845–848.
-3. Zawadzki, R. S., Grill, J. D., Gillen, D. L., et al. (2023). [Frameworks for estimating causal effects in observational settings: Comparing confounder adjustment and instrumental variables](https://pmc.ncbi.nlm.nih.gov/articles/PMC10201752/). *BMC Medical Research Methodology, 23*, 122.
-4. Austin, P. C. (2011). [Optimal caliper widths for propensity-score matching when estimating differences in means and differences in proportions in observational studies](https://pmc.ncbi.nlm.nih.gov/articles/PMC3120982/). *Pharmaceutical Statistics, 10*(2), 150–161.
-5. Marsden, A. M., Dixon, W. G., Dunn, G., et al. (2022). [The impact of moderator by confounder interactions in the assessment of treatment effect modification: A simulation study](https://doi.org/10.1186/s12874-022-01519-7). *BMC Medical Research Methodology, 22*, 88.
+1. Knol, M. J., & VanderWeele, T. J. (2012). [Recommendations for presenting analyses of effect modification and interaction](https://doi.org/10.1093/ije/dyr218).
+2. Lesko, C. R., Henderson, N. C., & Varadhan, R. (2018). [Considerations when assessing heterogeneity of treatment effect in patient-centered outcomes research](https://doi.org/10.1016/j.jclinepi.2018.04.005).
+3. Wang, S. V., et al. (2017). [A review of the performance of different methods for propensity score matched subgroup analyses and a summary of their application in peer-reviewed research studies](https://doi.org/10.1002/pds.4328).
+4. Green, K. M., & Stuart, E. A. (2014). [Examining moderation analyses in propensity score methods: application to depression and substance use](https://doi.org/10.1037/a0036515).
+5. Dong, J., et al. (2020). [Subgroup balancing propensity score](https://doi.org/10.1177/0962280219870836).
+6. Marsden, A. M., et al. (2022). [The impact of moderator by confounder interactions in the assessment of treatment effect modification: a simulation study](https://doi.org/10.1186/s12874-022-01519-7).
+7. Hong, G. (2010). [Marginal mean weighting through stratification: Adjustment for selection bias in multilevel data](https://doi.org/10.1037/a0024918).
 
 **Software documentation**
 

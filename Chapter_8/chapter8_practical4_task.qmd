@@ -19,7 +19,7 @@ Propensity-score (PS) methods can reduce confounding by measured baseline covari
 
 The PS is the estimated probability of receiving DMF rather than TERI given measured covariates. Matching pairs patients in different treatment groups who have similar PS values.
 
-All designs use 1:1 nearest-neighbor matching with replacement and a 0.2 SD caliper on the logit PS. The joint designs handle previous efficacy differently: 2.1 includes it in the PS model, while 2.2 uses it as an exact-matching restriction.
+All designs use 1:1 nearest-neighbor matching with replacement and a 0.2 SD caliper on the logit PS. The caliper is an implementation choice, not a guarantee of good balance. The joint designs handle previous efficacy differently: 2.1 includes it in the PS model, while 2.2 uses it as an exact-matching restriction.
 
 In this simulated cohort, previous DMT efficacy modifies the treatment effect. Gender and prior-relapse count confound treatment and relapse; age predicts previous efficacy and relapse and is included in the outcome models.
 

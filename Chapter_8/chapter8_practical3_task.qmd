@@ -38,7 +38,7 @@ table(dat$prevDMTefficacy, dat$treatment)
 
 Effect modification can be estimated with a regression model that includes an interaction between treatment and the modifier. For this binary outcome, logistic regression models relapse odds and gives conditional odds ratios (ORs); the treatment-by-efficacy coefficient tests interaction on the log-odds scale. We use this model because it accommodates a binary outcome and provides subgroup ORs.
 
-Adjust for gender and prior relapse count because they confound the treatment-relapse relationship. In this example, age also causes both previous efficacy and relapse, so adjust for it when interpreting the joint `M`-and-treatment relationship. Age is prognostic and may contribute to precision, although improved precision is not guaranteed in logistic regression; adjustment can also change the conditional OR estimand ([Zawadzki et al., 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10201752/)). Previous efficacy occurs before current treatment, so this example does not posit a `T → M` relationship.
+Adjust for gender and prior relapse count because they confound the treatment-relapse relationship. In this example, age also causes both previous efficacy and relapse, so adjust for it when interpreting the joint `M`-and-treatment relationship. Age is prognostic and may contribute to precision, although improved precision is not guaranteed in logistic regression; adjustment can also change the conditional OR estimand. Previous efficacy occurs before current treatment, so this example does not posit a `T → M` relationship.
 
 ```{r}
 #| eval: false

@@ -44,7 +44,20 @@ jobs:
           use-public-rspm: true
 
       - name: Install JAGS for the Bayesian NMA practical
-        run: choco install jags --yes --no-progress
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP "JAGS-5.0.3.exe"
+          Invoke-WebRequest `
+            -Uri "https://sourceforge.net/projects/mcmc-jags/files/JAGS/5.x/Windows/Rtools45/JAGS-5.0.3.exe/download" `
+            -OutFile $installer
+          $jagsInstallerProcess = Start-Process `
+            -FilePath $installer `
+            -ArgumentList "/S" `
+            -Wait `
+            -PassThru
+          if ($jagsInstallerProcess.ExitCode -ne 0) {
+            throw "JAGS installer failed with exit code $($jagsInstallerProcess.ExitCode)."
+          }
 
       - name: Install R packages used by the practicals
         run: Rscript -e 'install.packages(c("knitr", "rmarkdown", "dplyr", "tidyr", "purrr", "ggplot2", "Matching", "MatchIt", "MatchThem", "WeightIt", "optmatch", "survey", "tableone", "cobalt", "marginaleffects", "mice", "nlme", "naniar", "jtools", "interactions", "interactionR", "emmeans", "sandwich", "truncnorm", "meta", "metafor", "netmeta", "gemtc", "rjags"))'

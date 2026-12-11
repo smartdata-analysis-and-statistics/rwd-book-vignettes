@@ -47,9 +47,19 @@ jobs:
         shell: pwsh
         run: |
           $installer = Join-Path $env:RUNNER_TEMP "JAGS-5.0.3.exe"
-          Invoke-WebRequest `
-            -Uri "https://sourceforge.net/projects/mcmc-jags/files/JAGS/5.x/Windows/Rtools45/JAGS-5.0.3.exe/download" `
-            -OutFile $installer
+          $downloadUrl = "https://downloads.sourceforge.net/project/mcmc-jags/JAGS/5.x/Windows/Rtools45/JAGS-5.0.3.exe"
+          curl.exe --fail --location --retry 5 --retry-delay 2 --output $installer $downloadUrl
+          if ($LASTEXITCODE -ne 0) {
+            throw "JAGS download failed with curl exit code $LASTEXITCODE."
+          }
+          $installerFile = Get-Item -LiteralPath $installer
+          if ($installerFile.Length -lt 25MB) {
+            throw "JAGS download is incomplete ($($installerFile.Length) bytes); expected a Windows installer over 25 MB."
+          }
+          $signature = Get-AuthenticodeSignature -FilePath $installer
+          if ($signature.Status -ne "Valid") {
+            throw "JAGS installer signature is $($signature.Status), not Valid."
+          }
           $jagsInstallerProcess = Start-Process `
             -FilePath $installer `
             -ArgumentList "/S" `
@@ -61,6 +71,9 @@ jobs:
 
       - name: Install R packages used by the practicals
         run: Rscript -e 'install.packages(c("knitr", "rmarkdown", "dplyr", "tidyr", "purrr", "ggplot2", "Matching", "MatchIt", "MatchThem", "WeightIt", "optmatch", "survey", "tableone", "cobalt", "marginaleffects", "mice", "nlme", "naniar", "jtools", "interactions", "interactionR", "emmeans", "sandwich", "truncnorm", "meta", "metafor", "netmeta", "gemtc", "rjags"))'
+
+      - name: Verify JAGS is available to R
+        run: Rscript -e 'library(rjags); print(jags.version())'
 
       - name: Render complete Quarto website
         run: quarto render .

@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="650" viewBox="0 0 1200 650" role="img" aria-labelledby="title desc">
+  <title id="title">Two complementary checks for evaluating network meta-analysis evidence</title>
+  <desc id="desc">Node-splitting compares direct and indirect estimates for the same treatment contrast when both exist. A sparse-data check traces an unavailable effect estimate back to its event counts. The checks inform interpretation but cannot prove transitivity.</desc>
+  <defs>
+    <style>
+      .bg{fill:#f6f4f0}.card{fill:#fff;stroke:#d9d4ca;stroke-width:2}.bluepanel{fill:#edf4f8}.greenpanel{fill:#f3f9e9}.amberpanel{fill:#fff6df}.title{font:700 27px Arial,sans-serif;fill:#26476b}.head{font:700 19px Arial,sans-serif;fill:#26476b}.body{font:16px Arial,sans-serif;fill:#586779}.small{font:14px Arial,sans-serif;fill:#586779}.label{font:700 15px Arial,sans-serif;fill:#26476b}.green{font:700 16px Arial,sans-serif;fill:#39752e}.amber{font:700 15px Arial,sans-serif;fill:#9a6a00}.line{stroke:#26476b;stroke-width:4;fill:none}.dash{stroke:#80c42b;stroke-width:4;stroke-dasharray:10 8;fill:none}.node{fill:#f3f9e9;stroke:#80c42b;stroke-width:3}.nodeText{font:700 18px Arial,sans-serif;fill:#26476b;text-anchor:middle;dominant-baseline:middle}.box{fill:#fff;stroke:#bdcbd6;stroke-width:1.5}.check{fill:#80c42b}.warn{fill:#e4ad27}
+    </style>
+  </defs>
+  <rect class="bg" width="1200" height="650" rx="18"/>
+  <text class="title" x="40" y="48">NMA evaluation: two checks, two different questions</text>
+
+  <rect class="card bluepanel" x="32" y="76" width="556" height="465" rx="16"/>
+  <text class="head" x="58" y="115">1. Node-splitting checks local consistency</text>
+  <text class="body" x="58" y="145">For one treatment pair, compare estimates from two evidence sources.</text>
+
+  <rect class="box" x="58" y="171" width="504" height="69" rx="10"/>
+  <text class="label" x="78" y="198">Direct evidence</text>
+  <text class="body" x="78" y="222">Trials compare A with C</text>
+  <line class="line" x1="337" y1="207" x2="493" y2="207"/>
+  <circle class="node" cx="337" cy="207" r="23"/><text class="nodeText" x="337" y="207">A</text>
+  <circle class="node" cx="493" cy="207" r="23"/><text class="nodeText" x="493" y="207">C</text>
+
+  <rect class="box" x="58" y="254" width="504" height="69" rx="10"/>
+  <text class="label" x="78" y="281">Indirect evidence</text>
+  <text class="body" x="78" y="305">Trials compare A–B and B–C</text>
+  <line class="line" x1="337" y1="290" x2="415" y2="290"/>
+  <line class="line" x1="415" y1="290" x2="493" y2="290"/>
+  <circle class="node" cx="337" cy="290" r="23"/><text class="nodeText" x="337" y="290">A</text>
+  <circle class="node" cx="415" cy="290" r="23"/><text class="nodeText" x="415" y="290">B</text>
+  <circle class="node" cx="493" cy="290" r="23"/><text class="nodeText" x="493" y="290">C</text>
+
+  <text class="label" x="58" y="359">Node-splitting compares the two A–C estimates</text>
+  <rect class="greenpanel" x="58" y="375" width="504" height="67" rx="10"/>
+  <text class="green" x="78" y="403">Direct estimate  ↔  Indirect estimate</text>
+  <text class="body" x="78" y="427">Difference and uncertainty are tested statistically.</text>
+  <text class="small" x="58" y="474">Requires both evidence sources for the same pair.</text>
+  <text class="small" x="58" y="498">A non-significant result does not prove agreement or transitivity.</text>
+
+  <rect class="card amberpanel" x="612" y="76" width="556" height="465" rx="16"/>
+  <text class="head" x="638" y="115">2. Sparse-data check assesses available information</text>
+  <text class="body" x="638" y="145">Inspect trial counts when a standard effect cannot be calculated.</text>
+
+  <rect class="box" x="638" y="171" width="504" height="152" rx="10"/>
+  <text class="label" x="658" y="199">Illustrative trial with no non-events in either arm</text>
+  <text class="body" x="658" y="238">Arm A</text>
+  <rect x="758" y="218" width="270" height="28" rx="5" fill="#80c42b"/>
+  <text class="small" x="1038" y="238">12 / 12 events</text>
+  <text class="body" x="658" y="280">Arm B</text>
+  <rect x="758" y="260" width="270" height="28" rx="5" fill="#80c42b"/>
+  <text class="small" x="1038" y="280">18 / 18 events</text>
+  <text class="small" x="658" y="308">No non-event counts → standard log OR is undefined.</text>
+
+  <path d="M890 332 L890 364" stroke="#9a6a00" stroke-width="3" fill="none"/>
+  <path d="M882 356 L890 366 L898 356" stroke="#9a6a00" stroke-width="3" fill="none"/>
+  <rect class="box" x="638" y="375" width="504" height="67" rx="10"/>
+  <text class="amber" x="658" y="403">Contrast may be omitted from the analysis</text>
+  <text class="body" x="658" y="427">Trace it to the source counts and note the impact.</text>
+  <text class="small" x="638" y="474">Omission reflects a data or calculation limitation;</text>
+  <text class="small" x="638" y="498">it is not evidence that the treatments have no effect.</text>
+
+  <rect class="greenpanel" x="32" y="560" width="1136" height="62" rx="13" stroke="#c9dfa9" stroke-width="2"/>
+  <circle class="check" cx="67" cy="591" r="15"/>
+  <text x="67" y="597" text-anchor="middle" font="700 18px Arial" fill="#fff">✓</text>
+  <text class="green" x="96" y="587">Use both checks to qualify the interpretation</text>
+  <text class="body" x="96" y="610">Neither check proves transitivity; also consider clinical comparability and uncertainty.</text>
+</svg>

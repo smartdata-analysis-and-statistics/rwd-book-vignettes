@@ -1,0 +1,94 @@
+---
+title: "Study-level meta-regression"
+subtitle: "Practical 3 — Exploring a study-level covariate"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+Practical 2 pooled results from trials comparing salmeterol with placebo. Here, we ask whether those study estimates vary with publication year. Because year is measured for each trial, this is a study-level association and cannot show that individual patients' treatment effects change over time.
+
+**Related reading:** [Book Chapter 11, sections 11.4.3 and 11.7.4.1](https://doi.org/10.1201/9781003300809-11) Introduce meta-regression and the assessment of between-study heterogeneity.
+
+## Learning objectives
+
+- Fit a random-effects meta-regression to a direct comparison.
+- Interpret the slope, uncertainty, and residual heterogeneity.
+- Explain why a study-level association cannot be interpreted as an individual-level treatment interaction.
+
+## Meta-regression
+
+Meta-regression examines whether study effect estimates vary with measured study characteristics, called **moderators** ([Dias et al., 2013b](https://doi.org/10.1177/0272989X13485157)). For a continuous moderator, the slope estimates the average change in effect per unit increase. On a log-ratio scale, exponentiating the slope gives the multiplicative change in the ratio per unit.
+
+The model represents the study effect as a linear trend plus residual between-study variation and sampling error:
+
+$$
+y_i = \beta_0 + \beta_1(x_i - \overline{x}) + u_i + e_i,
+\qquad u_i \sim N(0,\tau^2), \quad e_i \sim N(0,v_i).
+$$
+
+Here, $y_i$ is the observed effect estimate from study $i$, $x_i$ is that study's moderator value, $\beta_1$ is the average change in the effect estimate per unit of the moderator, $u_i$ represents residual between-study variation, and $e_i$ is sampling error with variance $v_i$.
+
+![Generic schematic of study-level meta-regression, with effect estimates and confidence intervals plotted against a study-level moderator, a fitted average trend, and residual variation around the line.](figures/chapter11_meta_regression.svg){fig-alt="Generic study-level effect estimates with confidence intervals plotted against moderator values. A fitted line has slope beta 1, representing the average change in effect estimate per unit of the moderator. A note explains that this study-level association does not establish causation or patient-level effect modification." width=100%}
+
+The model assumes an appropriate relationship between the moderator and effect (linear here), reliable sampling variances, independent study estimates (or modeled dependence), and residual effects that vary around the line. Few studies, many moderators, or confounding by other study characteristics can make results unstable. Study-level associations do not establish causation or patient-level effect modification.
+
+Use meta-regression when a plausible, measured study characteristic may explain effect variation and enough studies are available. Moderators can be continuous or categorical; results are usually exploratory.
+
+## Fit a meta-regression
+
+Using the salmeterol-versus-placebo trials from Practical 2, derive each study's log OR and SE, then fit a random-effects meta-regression on publication year.
+
+**Task 1:** Prepare the study-level effect estimates. Create log ORs for salmeterol versus placebo, retain their standard errors and study years, and check the number and range of years represented.
+
+```{r}
+#| eval: false
+library(netmeta)
+library(metafor)
+d <- read.csv("data/baker2009_copd.csv")
+pw <- pairwise(treat = treatment, event = exac, n = total,
+               studlab = id, data = d, sm = "OR")
+pw <- subset(pw, is.finite(TE) & is.finite(seTE))
+s <- subset(pw,
+            (treat1 == "Salmeterol" & treat2 == "Placebo") |
+              (treat1 == "Placebo" & treat2 == "Salmeterol"))
+s$yi <- ifelse(s$treat1 == "Salmeterol", s$TE, -s$TE)
+s$year_centered <- s$year - mean(s$year)
+summary(s$year)
+nrow(s)
+```
+
+**Task 2:** Fit and interpret the meta-regression. Use publication year as a continuous covariate. Report the estimated change in log OR per year, its confidence interval, the moderator test, and the residual between-study variance.
+
+```{r}
+#| eval: false
+mr <- rma.uni(yi = yi, sei = seTE, mods = ~ year_centered,
+              data = s, method = "REML")
+print(mr)
+```
+
+**Task 3:** Plot study estimates against year with a fitted regression line.
+
+```{r}
+#| eval: false
+plot(s$year, s$yi, xlab = "Publication year", ylab = "Log odds ratio (salmeterol vs placebo)",
+     pch = 19)
+# The model uses centered year; adjust the intercept to draw the line on the raw-year axis.
+abline(a = coef(mr)[1] - mean(s$year) * coef(mr)[2],
+       b = coef(mr)[2], col = "#26476b", lwd = 2)
+```
+
+## Questions for discussion
+
+- What does the slope mean on the log odds ratio scale and after exponentiation?
+- Does this analysis provide strong evidence that treatment effects changed over calendar time?
+- What does the fitted line summarize, and why do the study estimates not all lie exactly on it?
+- Why can this study-level meta-regression not show that patient age, severity, or another individual attribute modifies treatment effect?
+- What limitations follow from using only 15 trials and one covariate?

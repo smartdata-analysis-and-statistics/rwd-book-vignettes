@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1140" viewBox="0 0 1400 1140" role="img" aria-labelledby="title desc">
+  <title id="title">Pairwise meta-analysis, fixed-effect model, and random-effects model</title>
+  <desc id="desc">The upper panel shows illustrative studies comparing Treatment A with Treatment B, pooled in a pairwise meta-analysis. Below, the fixed-effect panel shows one shared true effect with study estimates differing because of sampling error. The random-effects panel shows a normal distribution of study-specific true effects centered on mu, with tau as their between-study standard deviation, and study estimates that also vary because of sampling error.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="#53647a"/></marker>
+    <marker id="orangeArrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L8,4 L0,8 z" fill="#c77718"/></marker>
+    <marker id="greenStart" markerWidth="8" markerHeight="8" refX="1" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M8,0 L0,4 L8,8" fill="none" stroke="#80c42b" stroke-width="1.5"/></marker>
+    <marker id="greenEnd" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L8,4 L0,8" fill="none" stroke="#80c42b" stroke-width="1.5"/></marker>
+    <style>
+      .bg{fill:#f6f4f0}.card{fill:#fff;stroke:#d9d4ca;stroke-width:2}.assumed{fill:#eef5f8}.title{font:700 25px system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:#26476b}.section{font:700 21px system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:#26476b}.copy{font:400 16px system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:#586779}.small{font:400 14px system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:#586779}.tiny{font:400 12px system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:#586779}.label{font:600 15px system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:#343a40}.node{fill:#f3f9e9;stroke:#80c42b;stroke-width:3}.nodeText{font:700 16px system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:#26476b;text-anchor:middle;dominant-baseline:middle}.direct{stroke:#26476b;stroke-width:2.5}.ci{stroke:#26476b;stroke-width:2.5}.estimate{fill:#26476b}.truth{fill:#fff;stroke:#387c35;stroke-width:3}.mean{stroke:#387c35;stroke-width:3;stroke-dasharray:9 7}.zero{stroke:#aab4be;stroke-width:1.5;stroke-dasharray:4 5}.axis{stroke:#53647a;stroke-width:1.4}.guide{stroke:#e2e8ed;stroke-width:1.2}.pooled{fill:#f3f9e9;stroke:#80c42b;stroke-width:1.6}.flow{stroke:#53647a;stroke-width:2.4;fill:none;marker-end:url(#arrow)}.sampling{stroke:#c77718;stroke-width:2;fill:none;marker-end:url(#orangeArrow)}.tau{stroke:#80c42b;stroke-width:2;marker-start:url(#greenStart);marker-end:url(#greenEnd)}.density{fill:none;stroke:#387c35;stroke-width:3}.densityFill{fill:#dcefd2;stroke:#387c35;stroke-width:3}.rule{stroke:#d9d4ca;stroke-width:1.5}
+    </style>
+  </defs>
+  <rect class="bg" width="1400" height="1140"/>
+
+  <!-- Pairwise comparison panel: intentionally separated from model panels below. -->
+  <rect class="card" x="28" y="24" width="1344" height="278" rx="18"/>
+  <text class="title" x="58" y="65">Pairwise meta-analysis: pool the same direct comparison</text>
+  <text class="copy" x="58" y="94">Each study compares Treatment A with Treatment B and contributes one effect estimate with its uncertainty.</text>
+  <rect class="pooled" x="1000" y="108" width="330" height="34" rx="11"/>
+  <text class="small" x="1165" y="131" text-anchor="middle">A = Treatment A   ·   B = Treatment B</text>
+  <text class="small" x="68" y="157">Illustrative study</text>
+  <text class="small" x="257" y="157">Randomized arms</text>
+  <text class="small" x="533" y="157">Study estimate and 95% CI</text>
+  <text class="small" x="1015" y="157">Pooled direct estimate</text>
+  <text class="label" x="68" y="193">Study 1</text>
+  <circle class="node" cx="278" cy="187" r="17"/><text class="nodeText" x="278" y="187">A</text><line class="direct" x1="297" y1="187" x2="359" y2="187"/><circle class="node" cx="378" cy="187" r="17"/><text class="nodeText" x="378" y="187">B</text>
+  <line class="ci" x1="535" y1="187" x2="685" y2="187"/><line class="ci" x1="535" y1="181" x2="535" y2="193"/><line class="ci" x1="685" y1="181" x2="685" y2="193"/><circle class="estimate" cx="609" cy="187" r="6"/>
+  <text class="label" x="68" y="237">Study 2</text>
+  <circle class="node" cx="278" cy="231" r="17"/><text class="nodeText" x="278" y="231">A</text><line class="direct" x1="297" y1="231" x2="359" y2="231"/><circle class="node" cx="378" cy="231" r="17"/><text class="nodeText" x="378" y="231">B</text>
+  <line class="ci" x1="535" y1="231" x2="685" y2="231"/><line class="ci" x1="535" y1="225" x2="535" y2="237"/><line class="ci" x1="685" y1="225" x2="685" y2="237"/><circle class="estimate" cx="651" cy="231" r="6"/>
+  <text class="label" x="68" y="281">Study 3</text>
+  <circle class="node" cx="278" cy="275" r="17"/><text class="nodeText" x="278" y="275">A</text><line class="direct" x1="297" y1="275" x2="359" y2="275"/><circle class="node" cx="378" cy="275" r="17"/><text class="nodeText" x="378" y="275">B</text>
+  <line class="ci" x1="535" y1="275" x2="685" y2="275"/><line class="ci" x1="535" y1="269" x2="535" y2="281"/><line class="ci" x1="685" y1="269" x2="685" y2="281"/><circle class="estimate" cx="580" cy="275" r="6"/>
+  <path class="flow" d="M730 231 L880 231"/>
+  <rect class="pooled" x="900" y="179" width="430" height="100" rx="15"/>
+  <text class="section" x="1115" y="210" text-anchor="middle">One pooled effect</text>
+  <text class="copy" x="1115" y="236" text-anchor="middle">Treatment A versus Treatment B</text>
+  <line class="ci" x1="1002" y1="260" x2="1228" y2="260"/><line class="ci" x1="1002" y1="253" x2="1002" y2="267"/><line class="ci" x1="1228" y1="253" x2="1228" y2="267"/><path d="M1115 249 L1126 260 L1115 271 L1104 260 z" fill="#80c42b" stroke="#26476b" stroke-width="1.5"/>
+
+  <text class="title" x="38" y="347">Two models for pooling the study effects</text>
+  <rect class="card" x="28" y="366" width="660" height="746" rx="18"/>
+  <rect class="card" x="712" y="366" width="660" height="746" rx="18"/>
+
+  <!-- Fixed/common-effect model -->
+  <text class="section" x="58" y="405">Fixed-effect (common-effect) model</text>
+  <text class="copy" x="58" y="432">One shared true effect, plus sampling error</text>
+  <rect class="assumed" x="50" y="451" width="616" height="145" rx="5"/>
+  <text class="label" x="74" y="480">ASSUMED TRUE EFFECTS</text>
+  <text class="small" x="636" y="480" text-anchor="end" fill="#387c35">θᵢ = θ for every study</text>
+  <text class="small" x="636" y="509" text-anchor="end" fill="#387c35">Between-study variance: τ² = 0</text>
+  <line class="guide" x1="108" y1="558" x2="642" y2="558"/>
+  <line class="mean" x1="386" y1="507" x2="386" y2="558"/>
+  <path d="M386 492 L377 507 L395 507 Z" fill="#387c35"/>
+  <text class="small" x="386" y="584" text-anchor="middle" fill="#387c35">θ (common true effect)</text>
+
+  <text class="label" x="74" y="628">OBSERVED STUDY ESTIMATES</text>
+  <line class="guide" x1="108" y1="674" x2="642" y2="674"/>
+  <text class="copy" x="72" y="681">Study 1</text><line class="ci" x1="244" y1="674" x2="574" y2="674"/><line class="ci" x1="244" y1="666" x2="244" y2="682"/><line class="ci" x1="574" y1="666" x2="574" y2="682"/><path class="truth" d="M386 664 L396 674 L386 684 L376 674 Z"/><circle class="estimate" cx="430" cy="674" r="7"/><line class="sampling" x1="391" y1="651" x2="423" y2="651"/>
+  <line class="guide" x1="108" y1="726" x2="642" y2="726"/>
+  <text class="copy" x="72" y="733">Study 2</text><line class="ci" x1="188" y1="726" x2="506" y2="726"/><line class="ci" x1="188" y1="718" x2="188" y2="734"/><line class="ci" x1="506" y1="718" x2="506" y2="734"/><path class="truth" d="M386 716 L396 726 L386 736 L376 726 Z"/><circle class="estimate" cx="333" cy="726" r="7"/><line class="sampling" x1="381" y1="703" x2="340" y2="703"/>
+  <line class="guide" x1="108" y1="778" x2="642" y2="778"/>
+  <text class="copy" x="72" y="785">Study 3</text><line class="ci" x1="269" y1="778" x2="597" y2="778"/><line class="ci" x1="269" y1="770" x2="269" y2="786"/><line class="ci" x1="597" y1="770" x2="597" y2="786"/><path class="truth" d="M386 768 L396 778 L386 788 L376 778 Z"/><circle class="estimate" cx="462" cy="778" r="7"/><line class="sampling" x1="391" y1="755" x2="455" y2="755"/>
+  <line class="guide" x1="108" y1="830" x2="642" y2="830"/>
+  <text class="copy" x="72" y="837">Study 4</text><line class="ci" x1="155" y1="830" x2="518" y2="830"/><line class="ci" x1="155" y1="822" x2="155" y2="838"/><line class="ci" x1="518" y1="822" x2="518" y2="838"/><path class="truth" d="M386 820 L396 830 L386 840 L376 830 Z"/><circle class="estimate" cx="343" cy="830" r="7"/><line class="sampling" x1="381" y1="807" x2="350" y2="807"/>
+  <line class="axis" x1="156" y1="861" x2="624" y2="861"/><line class="axis" x1="230" y1="861" x2="230" y2="869"/><line class="axis" x1="386" y1="861" x2="386" y2="869"/><line class="axis" x1="542" y1="861" x2="542" y2="869"/>
+  <text class="small" x="218" y="888">−0.4</text><text class="small" x="379" y="888">−0.2</text><text class="small" x="537" y="888">0</text>
+  <text class="small" x="390" y="912" text-anchor="middle">Effect size (log OR; 0 = no effect)</text>
+  <path class="truth" d="M76 952 L84 960 L76 968 L68 960 Z"/><text class="small" x="94" y="965">True effect (unobserved)</text>
+  <line class="ci" x1="286" y1="960" x2="338" y2="960"/><circle class="estimate" cx="312" cy="960" r="6"/><text class="small" x="347" y="965">Estimate + 95% CI</text>
+  <line class="sampling" x1="512" y1="960" x2="558" y2="960"/><text class="small" x="570" y="965">Sampling error</text>
+  <text class="copy" x="72" y="1010">yᵢ = θ + eᵢ;  Var(yᵢ) = vᵢ;  τ² = 0</text>
+  <text class="small" x="72" y="1044">Bars show within-study uncertainty; every study shares θ.</text>
+  <text class="tiny" x="72" y="1080">Illustrative values only; the graphic is conceptual, not fitted data.</text>
+
+  <!-- Random-effects model -->
+  <text class="section" x="742" y="405">Random-effects model</text>
+  <text class="copy" x="742" y="432">Different true effects, plus sampling error</text>
+  <rect class="assumed" x="734" y="451" width="616" height="145" rx="5"/>
+  <text class="label" x="758" y="480">ASSUMED TRUE EFFECTS</text>
+  <text class="small" x="1320" y="480" text-anchor="end" fill="#387c35">θᵢ ~ N(μ, τ²)</text>
+  <text class="small" x="1320" y="509" text-anchor="end" fill="#387c35">Between-study variance: τ²</text>
+  <line class="guide" x1="780" y1="558" x2="1318" y2="558"/>
+  <path d="M782 558 C850 558 889 552 929 532 C970 512 993 486 1048 486 C1103 486 1126 512 1167 532 C1207 552 1246 558 1316 558 Z" fill="#dcefd2" stroke="#387c35" stroke-width="3"/>
+  <line class="mean" x1="1048" y1="480" x2="1048" y2="559"/>
+  <text class="small" x="1048" y="584" text-anchor="middle" fill="#387c35">μ (mean true effect)</text>
+  <line class="tau" x1="970" y1="568" x2="1126" y2="568"/>
+  <text class="small" x="1160" y="584" fill="#387c35">τ = SD</text>
+
+  <text class="label" x="758" y="628">OBSERVED STUDY ESTIMATES</text>
+  <line class="guide" x1="780" y1="674" x2="1318" y2="674"/>
+  <text class="copy" x="756" y="681">Study 1</text><line class="ci" x1="866" y1="674" x2="1180" y2="674"/><line class="ci" x1="866" y1="666" x2="866" y2="682"/><line class="ci" x1="1180" y1="666" x2="1180" y2="682"/><path class="truth" d="M940 664 L950 674 L940 684 L930 674 Z"/><circle class="estimate" cx="978" cy="674" r="7"/><line class="sampling" x1="945" y1="651" x2="971" y2="651"/>
+  <line class="guide" x1="780" y1="726" x2="1318" y2="726"/>
+  <text class="copy" x="756" y="733">Study 2</text><line class="ci" x1="912" y1="726" x2="1242" y2="726"/><line class="ci" x1="912" y1="718" x2="912" y2="734"/><line class="ci" x1="1242" y1="718" x2="1242" y2="734"/><path class="truth" d="M1136 716 L1146 726 L1136 736 L1126 726 Z"/><circle class="estimate" cx="1096" cy="726" r="7"/><line class="sampling" x1="1131" y1="703" x2="1103" y2="703"/>
+  <line class="guide" x1="780" y1="778" x2="1318" y2="778"/>
+  <text class="copy" x="756" y="785">Study 3</text><line class="ci" x1="835" y1="778" x2="1165" y2="778"/><line class="ci" x1="835" y1="770" x2="835" y2="786"/><line class="ci" x1="1165" y1="770" x2="1165" y2="786"/><path class="truth" d="M1001 768 L1011 778 L1001 788 L991 778 Z"/><circle class="estimate" cx="1044" cy="778" r="7"/><line class="sampling" x1="1006" y1="755" x2="1036" y2="755"/>
+  <line class="guide" x1="780" y1="830" x2="1318" y2="830"/>
+  <text class="copy" x="756" y="837">Study 4</text><line class="ci" x1="955" y1="830" x2="1282" y2="830"/><line class="ci" x1="955" y1="822" x2="955" y2="838"/><line class="ci" x1="1282" y1="822" x2="1282" y2="838"/><path class="truth" d="M1193 820 L1203 830 L1193 840 L1183 830 Z"/><circle class="estimate" cx="1150" cy="830" r="7"/><line class="sampling" x1="1188" y1="807" x2="1159" y2="807"/>
+  <line class="axis" x1="828" y1="861" x2="1296" y2="861"/><line class="axis" x1="902" y1="861" x2="902" y2="869"/><line class="axis" x1="1058" y1="861" x2="1058" y2="869"/><line class="axis" x1="1214" y1="861" x2="1214" y2="869"/>
+  <text class="small" x="890" y="888">−0.4</text><text class="small" x="1051" y="888">−0.2</text><text class="small" x="1209" y="888">0</text>
+  <text class="small" x="1062" y="912" text-anchor="middle">Effect size (log OR; 0 = no effect)</text>
+  <path class="truth" d="M760 952 L768 960 L760 968 L752 960 Z"/><text class="small" x="778" y="965">True effect (unobserved)</text>
+  <line class="ci" x1="952" y1="960" x2="1004" y2="960"/><circle class="estimate" cx="978" cy="960" r="6"/><text class="small" x="1013" y="965">Estimate + 95% CI</text>
+  <line class="sampling" x1="1183" y1="960" x2="1229" y2="960"/><text class="small" x="1240" y="965">Sampling error</text>
+  <text class="copy" x="758" y="1010">yᵢ = θᵢ + eᵢ;  Var(yᵢ) = τ² + vᵢ</text>
+  <text class="small" x="758" y="1044">θᵢ vary around μ; τ² is their between-study variance.</text>
+  <text class="tiny" x="758" y="1080">Illustrative values only; the graphic is conceptual, not fitted data.</text>
+</svg>

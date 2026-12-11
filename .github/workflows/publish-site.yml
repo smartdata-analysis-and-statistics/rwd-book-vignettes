@@ -8,6 +8,7 @@ on:
       - "Chapter_7/**"
       - "Chapter_8/**"
       - "Chapter_9/**"
+      - "Chapter_11/**"
       - "Chapter_14/**"
       - "Chapter10/**"
       - "_quarto.yml"
@@ -42,8 +43,11 @@ jobs:
           install-r: false
           use-public-rspm: true
 
+      - name: Install JAGS for the Bayesian NMA practical
+        run: choco install jags --yes --no-progress
+
       - name: Install R packages used by the practicals
-        run: Rscript -e 'install.packages(c("knitr", "rmarkdown", "dplyr", "tidyr", "purrr", "ggplot2", "Matching", "MatchIt", "MatchThem", "WeightIt", "optmatch", "survey", "tableone", "cobalt", "marginaleffects", "mice", "nlme", "naniar", "jtools", "interactions", "interactionR", "emmeans", "sandwich", "truncnorm"))'
+        run: Rscript -e 'install.packages(c("knitr", "rmarkdown", "dplyr", "tidyr", "purrr", "ggplot2", "Matching", "MatchIt", "MatchThem", "WeightIt", "optmatch", "survey", "tableone", "cobalt", "marginaleffects", "mice", "nlme", "naniar", "jtools", "interactions", "interactionR", "emmeans", "sandwich", "truncnorm", "meta", "metafor", "netmeta", "gemtc", "rjags"))'
 
       - name: Render complete Quarto website
         run: quarto render .
@@ -57,6 +61,16 @@ jobs:
           $destination = "_site/Chapter_9/Practicals"
           New-Item -ItemType Directory -Force -Path $destination | Out-Null
           Copy-Item -Path "Chapter_9/Practicals/_site/*" -Destination $destination -Recurse -Force
+
+      - name: Render Chapter 11 practicals site
+        run: quarto render Chapter_11/Practicals
+
+      - name: Add Chapter 11 practicals to the website
+        shell: pwsh
+        run: |
+          $destination = "_site/Chapter_11/Practicals"
+          New-Item -ItemType Directory -Force -Path $destination | Out-Null
+          Copy-Item -Path "Chapter_11/Practicals/_site/*" -Destination $destination -Recurse -Force
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

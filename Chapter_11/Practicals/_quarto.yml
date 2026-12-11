@@ -1,0 +1,43 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+    - chapter11_practical1_evidence_readiness_task.qmd
+    - chapter11_practical1_evidence_readiness_solution.qmd
+    - chapter11_practical2_pairwise_meta_analysis_task.qmd
+    - chapter11_practical2_pairwise_meta_analysis_solution.qmd
+    - chapter11_practical7_meta_regression_task.qmd
+    - chapter11_practical7_meta_regression_solution.qmd
+    - chapter11_practical3_network_structure_task.qmd
+    - chapter11_practical3_network_structure_solution.qmd
+    - chapter11_practical4_frequentist_nma_task.qmd
+    - chapter11_practical4_frequentist_nma_solution.qmd
+    - chapter11_practical5_treatment_ranking_task.qmd
+    - chapter11_practical5_treatment_ranking_solution.qmd
+    - chapter11_practical6_inconsistency_task.qmd
+    - chapter11_practical6_inconsistency_solution.qmd
+    - chapter11_practical8_bayesian_nma_task.qmd
+    - chapter11_practical8_bayesian_nma_solution.qmd
+  resources:
+    - data/baker2009_copd.csv
+    - sdas_large.png
+execute:
+  freeze: auto
+website:
+  title: "Chapter 11 practicals"
+  navbar:
+    background: light
+    foreground: dark
+    left:
+      - href: index.qmd
+        text: Overview
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-location: right
+    number-sections: false
+    code-copy: true
+    code-overflow: wrap
+    include-before-body: ../../_brand.html

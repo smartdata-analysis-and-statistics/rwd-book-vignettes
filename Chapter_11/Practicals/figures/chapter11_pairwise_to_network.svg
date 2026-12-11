@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="610" viewBox="0 0 1200 610" role="img" aria-labelledby="title desc">
+  <title id="title">From pairwise meta-analysis to network meta-analysis</title>
+  <desc id="desc">The left panel shows several trials directly comparing salmeterol with placebo and pooling their effect estimates. The right panel shows placebo linked directly to salmeterol and fluticasone, which permits an indirect comparison between the active treatments.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="#53647a"/></marker>
+    <style>
+      .bg{fill:#f6f4f0}.panel{fill:#fff;stroke:#d9d4ca;stroke-width:2}.title{font:700 23px system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:#26476b}.sub{font:600 16px system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:#26476b}.copy{font:400 15px system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:#586779}.small{font:400 13px system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:#586779}.label{font:600 15px system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:#343a40}.node{fill:#f3f9e9;stroke:#80c42b;stroke-width:3}.nodeText{font:700 16px system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:#26476b;text-anchor:middle;dominant-baseline:middle}.trial{stroke:#53647a;stroke-width:2.5}.direct{stroke:#53647a;stroke-width:4}.indirect{stroke:#80c42b;stroke-width:3;stroke-dasharray:9 8}.axis{stroke:#aab4be;stroke-width:1.5}.ci{stroke:#26476b;stroke-width:3}.point{fill:#26476b}.diamond{fill:#80c42b;stroke:#26476b;stroke-width:1.5}.flow{stroke:#53647a;stroke-width:2.5;fill:none;marker-end:url(#arrow)}.rule{stroke:#d9d4ca;stroke-width:1.5}
+    </style>
+  </defs>
+  <rect class="bg" width="1200" height="610"/>
+  <rect class="panel" x="25" y="25" width="555" height="560" rx="18"/>
+  <rect class="panel" x="620" y="25" width="555" height="560" rx="18"/>
+
+  <text class="title" x="55" y="68">A. Pairwise meta-analysis</text>
+  <text class="copy" x="55" y="98">Pool studies that directly compare the same two treatments.</text>
+
+  <text class="sub" x="55" y="142">Illustrative salmeterol–placebo trials</text>
+  <text class="small" x="55" y="171">Trial</text>
+  <text class="small" x="150" y="171">Randomized comparison</text>
+  <text class="small" x="367" y="171">Study effect (log OR)</text>
+  <line class="rule" x1="50" y1="183" x2="555" y2="183"/>
+
+  <text class="label" x="55" y="218">Study 1</text>
+  <circle class="node" cx="174" cy="212" r="18"/><text class="nodeText" x="174" y="212">S</text>
+  <line class="trial" x1="194" y1="212" x2="258" y2="212"/>
+  <circle class="node" cx="278" cy="212" r="18"/><text class="nodeText" x="278" y="212">P</text>
+  <line class="ci" x1="373" y1="212" x2="500" y2="212"/><line class="ci" x1="373" y1="205" x2="373" y2="219"/><line class="ci" x1="500" y1="205" x2="500" y2="219"/><rect class="point" x="428" y="206" width="12" height="12"/>
+
+  <text class="label" x="55" y="270">Study 2</text>
+  <circle class="node" cx="174" cy="264" r="18"/><text class="nodeText" x="174" y="264">S</text>
+  <line class="trial" x1="194" y1="264" x2="258" y2="264"/>
+  <circle class="node" cx="278" cy="264" r="18"/><text class="nodeText" x="278" y="264">P</text>
+  <line class="ci" x1="373" y1="264" x2="500" y2="264"/><line class="ci" x1="373" y1="257" x2="373" y2="271"/><line class="ci" x1="500" y1="257" x2="500" y2="271"/><rect class="point" x="454" y="258" width="12" height="12"/>
+
+  <text class="label" x="55" y="322">Study 3</text>
+  <circle class="node" cx="174" cy="316" r="18"/><text class="nodeText" x="174" y="316">S</text>
+  <line class="trial" x1="194" y1="316" x2="258" y2="316"/>
+  <circle class="node" cx="278" cy="316" r="18"/><text class="nodeText" x="278" y="316">P</text>
+  <line class="ci" x1="373" y1="316" x2="500" y2="316"/><line class="ci" x1="373" y1="309" x2="373" y2="323"/><line class="ci" x1="500" y1="309" x2="500" y2="323"/><rect class="point" x="404" y="310" width="12" height="12"/>
+
+  <text class="small" x="55" y="361">Each trial contributes an effect estimate and its uncertainty.</text>
+  <path class="flow" d="M275 382 L275 407"/>
+  <rect x="78" y="420" width="450" height="113" rx="15" fill="#f3f9e9" stroke="#80c42b" stroke-width="2"/>
+  <text class="sub" x="303" y="454" text-anchor="middle">One pooled direct estimate</text>
+  <text class="copy" x="303" y="480" text-anchor="middle">Salmeterol vs placebo</text>
+  <line class="ci" x1="170" y1="506" x2="436" y2="506"/><line class="ci" x1="170" y1="499" x2="170" y2="513"/><line class="ci" x1="436" y1="499" x2="436" y2="513"/><path class="diamond" d="M302 497 L313 506 L302 515 L291 506 z"/>
+  <text class="small" x="55" y="560">This practical estimates this single treatment contrast.</text>
+
+  <text class="title" x="650" y="68">B. Network meta-analysis</text>
+  <text class="copy" x="650" y="98">A shared comparator can connect different direct comparisons.</text>
+
+  <text class="sub" x="650" y="145">Evidence in the wider treatment network</text>
+  <line class="direct" x1="790" y1="276" x2="974" y2="204"/>
+  <line class="direct" x1="790" y1="276" x2="974" y2="382"/>
+  <line class="indirect" x1="974" y1="222" x2="974" y2="364"/>
+  <circle class="node" cx="790" cy="276" r="54"/><text class="nodeText" x="790" y="276">Placebo</text>
+  <circle class="node" cx="974" cy="204" r="58"/><text class="nodeText" x="974" y="204">Salmeterol</text>
+  <circle class="node" cx="974" cy="382" r="58"/><text class="nodeText" x="974" y="382">Fluticasone</text>
+  <rect x="821" y="204" width="95" height="31" rx="12" fill="#fff"/><text class="small" x="868" y="225" text-anchor="middle">Direct trials</text>
+  <rect x="821" y="326" width="95" height="31" rx="12" fill="#fff"/><text class="small" x="868" y="347" text-anchor="middle">Direct trials</text>
+  <rect x="1004" y="272" width="128" height="55" rx="12" fill="#fff" stroke="#d9d4ca"/><text class="small" x="1068" y="294" text-anchor="middle">Indirect contrast</text><text class="small" x="1068" y="313" text-anchor="middle">through placebo</text>
+  <line class="rule" x1="650" y1="475" x2="1145" y2="475"/>
+  <text class="copy" x="650" y="508">Pairwise meta-analysis pools each direct comparison separately.</text>
+  <text class="copy" x="650" y="535">NMA can also estimate linked indirect contrasts, if its assumptions</text>
+  <text class="copy" x="650" y="558">are plausible. The network extension is covered in later practicals.</text>
+
+  <rect x="650" y="120" width="17" height="17" fill="#80c42b" rx="4"/><text class="small" x="677" y="134">SDAS green highlights pooled results and indirect evidence</text>
+</svg>

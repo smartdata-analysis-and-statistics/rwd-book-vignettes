@@ -1,0 +1,144 @@
+---
+title: "Network meta-analysis"
+subtitle: "Practical 5 — Estimating comparative effects"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+Practical 4 used the Bucher method for one indirect comparison. Here, use the same COPD dataset to fit a **network meta-analysis (NMA)** that estimates treatment effects jointly across the network.
+
+**Related reading:** [Book Chapter 11, sections 11.5.1–11.5.4 and 11.7.4.1–11.7.4.2](https://doi.org/10.1201/9781003300809-11) Cover network structure, NMA, heterogeneity, and incoherence.
+
+## Learning objectives
+
+- Prepare study-level treatment contrasts from arm-level data.
+- Fit a random-effects frequentist NMA with `netmeta`.
+- Interpret network estimates and basic heterogeneity and inconsistency results.
+
+## Network meta-analysis
+
+An NMA estimates relative effects for all treatments in a connected network. It combines **direct evidence** from head-to-head trials with **indirect evidence** through shared comparators ([Dias & Caldwell, 2019](https://doi.org/10.1136/archdischild-2018-315224)). Unlike the Bucher method, which calculates one indirect contrast, an NMA estimates the network comparisons jointly.
+
+![Network meta-analysis schematic: direct A–B and B–C trials provide direct evidence, their shared comparator B supports an indirect A–C comparison, and one joint network model combines the evidence to estimate all contrasts.](figures/chapter11_frequentist_nma.svg){fig-alt="Direct randomized comparisons A versus B and B versus C support an indirect A versus C comparison through B. A connected three-treatment network is then analyzed jointly to estimate all treatment contrasts using direct and indirect evidence." width=100%}
+
+Interpret an NMA in light of three conditions:
+
+- **Connectedness:** Every treatment must be linked to the others by a path; otherwise, cross-network effects cannot be estimated.
+- **Transitivity:** Trial groups should be sufficiently similar in factors that could modify relative effects. Assess this by comparing study and patient characteristics across comparisons.
+- **Consistency:** Direct and indirect estimates of the same contrast should agree. This is related to, but does not prove, transitivity. Task 5 reports a global check; Practical 7 examines local agreement with node-splitting. A non-significant test does not prove consistency.
+
+Contrasts from multi-arm trials are correlated because they share participants. Keeping a common study label lets `netmeta()` account for this dependence.
+
+**Approach here.** Fit a frequentist random-effects NMA with `netmeta`, using odds ratios and placebo as the reference. The model allows treatment effects to vary across studies and estimates $\tau^2$ by maximum likelihood (`method.tau = "ML"`). It does not use prior distributions. The dataset lacks enough clinical detail to assess transitivity fully, so interpret indirect estimates cautiously.
+
+## 1. Derive study contrasts
+
+`pairwise()` converts the arm-level exacerbation counts into a log odds ratio (`TE`) and standard error (`seTE`) for each within-study comparison.
+
+**Task 1:** Use `pairwise()` to create and inspect the study contrasts. What does each row represent, and why must comparisons from the same trial keep the same study label?
+
+```{r}
+#| eval: false
+
+library(netmeta)
+d <- read.csv("data/baker2009_copd.csv")
+
+Baker <- pairwise(treat = treatment,
+                  event = exac,
+                  n = total,
+                  studlab = id,
+                  sm = "OR",
+                  data = d)
+
+head(Baker)
+```
+
+## 2. Fit the network model
+
+Use placebo as the reference treatment; `method.tau = "ML"` specifies how the model estimates $\tau^2$.
+
+**Task 2:** Fit the random-effects NMA. Read the model output to find the number of studies, treatment comparisons, and treatments. Use the network plot to confirm connectedness; node size represents total sample size for that treatment.
+
+```{r}
+#| eval: false
+
+NMA.COPD <- netmeta(TE = TE,
+                    seTE = seTE,
+                    treat1 = treat1,
+                    treat2 = treat2,
+                    studlab = studlab,
+                    data = Baker,
+                    sm = "OR",
+                    ref = "Placebo",
+                    common = FALSE,
+                    random = TRUE,
+                    method.tau = "ML")
+
+NMA.COPD
+
+# Sum sample size across studies for each treatment and use it to scale nodes.
+node_n <- tapply(d$total, d$treatment, sum)
+netgraph(NMA.COPD,
+         points = TRUE,
+         cex.points = node_n[NMA.COPD$trts],
+         pch.points = 21,
+         col.points = "#26476b",
+         bg.points = "#f3f9e9",
+         points.min = 2,
+         points.max = 12,
+         rescale.pointsize = sqrt)
+```
+
+## 3. Read the treatment effects and check assumptions
+
+The model output gives odds ratios and confidence intervals versus placebo. `netleague()` displays network estimates for all treatment pairs. Its lower triangle contains NMA estimates; check the row and column labels to read the comparison direction. The model summary also reports $\tau^2$, $I^2$, and Q tests for heterogeneity and inconsistency.
+
+**Task 3:** From the league table, report the network OR and 95% CI for **fluticasone versus formoterol**, the comparison from Practical 4, and for one other treatment pair. Compare the fluticasone-versus-formoterol NMA estimate with the Bucher estimate from Practical 4. Are the estimates and intervals similar? Give one reason they may differ.
+
+```{r}
+#| eval: false
+
+netleague(NMA.COPD, digits = 2)
+
+# Extract the network log OR and its standard error for Fluticasone vs Formoterol.
+log_or <- NMA.COPD$TE.random["Fluticasone", "Formoterol"]
+se_log_or <- NMA.COPD$seTE.random["Fluticasone", "Formoterol"]
+z <- qnorm(0.975)
+
+data.frame(
+  comparison = "Fluticasone vs Formoterol",
+  OR = exp(log_or),
+  lower_95 = exp(log_or - z * se_log_or),
+  upper_95 = exp(log_or + z * se_log_or)
+)
+```
+
+**Task 4:** Check connectedness using the network plot. Can transitivity be fully assessed with the information in this dataset? Explain the difference between transitivity and consistency, and say what additional evidence or analysis would help assess each.
+
+**Task 5:** Report $\tau^2$, $I^2$, and the global inconsistency test, including its Q statistic, degrees of freedom, and p-value. What do these results suggest, and what can they not establish?
+
+```{r}
+#| eval: false
+
+data.frame(
+  tau2 = NMA.COPD$tau2,
+  I2_percent = NMA.COPD$I2,
+  Q_inconsistency = NMA.COPD$Q.inconsistency,
+  df = NMA.COPD$df.Q.inconsistency,
+  p_value = NMA.COPD$pval.Q.inconsistency
+)
+```
+
+## Questions for discussion
+
+- How does the NMA estimate a treatment comparison with no direct head-to-head trial?
+- What is the difference between transitivity and consistency? Which can this dataset assess?
+- Why does a non-significant inconsistency test not prove that the network is consistent?

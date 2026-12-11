@@ -1,0 +1,232 @@
+---
+title: "Pairwise meta-analysis"
+subtitle: "Practical 2 — Salmeterol versus placebo"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+In Practical 1, you checked the trial-arm data and defined the synthesis question. In this practical, you will derive study-level effects for salmeterol versus placebo, pool the direct comparisons, and interpret the results for one or more COPD exacerbations.
+
+**Related reading:** [Book Chapter 11, sections 11.4.1–11.4.2.2](https://doi.org/10.1201/9781003300809-11) Cover fixed-effect and random-effects pooling, heterogeneity, and interpretation of summary estimates.
+
+## Learning objectives
+
+- Select trials that directly compare salmeterol with placebo.
+- Calculate study-level odds ratios and their standard errors.
+- Fit and interpret fixed-effect and random-effects pairwise meta-analyses.
+- Interpret heterogeneity statistics and a prediction interval cautiously.
+
+## Pairwise meta-analysis
+
+Pairwise meta-analysis pools estimates from studies that directly compare the same two treatments for a comparable outcome (see [Dias et al., 2013a](https://doi.org/10.1177/0272989X12458724)). Here, we pool the odds ratios (ORs) for one or more COPD exacerbations in trials of salmeterol versus placebo. An OR below 1 indicates lower odds with salmeterol; an OR above 1 indicates higher odds.
+
+We use the OR because the outcome is binary and the same measure is used in the later network analysis. The OR is not inherently better than the risk ratio (RR); they can differ, especially when an outcome is common.
+
+### Log OR, variance, and standard error
+
+Meta-analysis is usually calculated on the log OR scale. For a study with *a* events among *n* participants on salmeterol and *c* events among *m* participants on placebo:
+
+- Log OR: `yᵢ = log(ORᵢ) = log{[a/(n − a)] / [c/(m − c)]}`
+- Approximate variance: `vᵢ = 1/a + 1/(n − a) + 1/c + 1/(m − c)`
+- Standard error: `SEᵢ = sqrt(vᵢ)`
+
+The log scale makes ratios symmetric around zero: an OR of 0.5 and an OR of 2 have log ORs with the same magnitude and opposite signs. The null value is 0 on the log scale, equivalent to OR = 1. The `netmeta::pairwise()` function calculates the log OR and SE from the arm-level event counts and totals; exponentiating the log OR returns the OR for interpretation.
+
+We will compare two inverse-variance methods. The **fixed-effect (common-effect) model** assumes that the studies share one true treatment effect; it weights each study by the inverse of its sampling variance. The **random-effects model** allows true effects to vary across studies around an average effect and estimates the between-study variance, τ². Its weights include both within-study sampling variance and estimated between-study variance. The pooled confidence interval (CI) describes uncertainty in the average effect, while the prediction interval describes a plausible range for a true effect in a comparable new study. In the random-effects analysis below, τ² is estimated using DerSimonian–Laird.
+
+![Top: illustrative studies compare Treatment A with Treatment B and contribute estimates to a pooled direct comparison. Bottom left: the fixed-effect model assumes one shared true effect (tau squared equals zero), while observed study estimates vary because of sampling error. Bottom right: the random-effects model assumes true effects vary around a mean, with between-study variance tau squared, and observed estimates also vary because of sampling error.](figures/chapter11_pairwise_models.svg){fig-alt="Schematic of illustrative Treatment A versus Treatment B studies followed by fixed-effect and random-effects model diagrams. Each lower diagram distinguishes unobserved true effects, observed Study 1 through Study 4 estimates with 95 percent confidence intervals, and sampling error." width=100%}
+
+The diagram is conceptual; the study estimates and model results below are calculated from the `Baker2009` data.
+
+## 1. Derive study-level comparisons
+
+The eligible comparison for this practical is a trial with both a **Salmeterol** arm and a **Placebo** arm reporting the same binary exacerbation outcome. We keep the effect direction consistent as **Salmeterol versus Placebo**, so a negative log OR (OR below 1) favors salmeterol for this outcome. This is the same effect measure and direction used in the later network practical.
+
+**Task 1:** Use `netmeta::pairwise()` to calculate the log OR and standard error for each direct salmeterol–placebo comparison. Report each study's OR and 95% CI.
+
+```{r}
+#| eval: false
+library(netmeta)
+d <- read.csv("data/baker2009_copd.csv")
+pw <- pairwise(treat = treatment, event = exac, n = total,
+               studlab = study, data = d, sm = "OR")
+sal <- subset(pw, (treat1 == "Salmeterol" & treat2 == "Placebo") |
+                  (treat2 == "Salmeterol" & treat1 == "Placebo"))
+sal <- subset(sal, is.finite(TE) & is.finite(seTE))
+sal$TE_salmeterol_vs_placebo <- ifelse(
+  sal$treat1 == "Salmeterol", sal$TE, -sal$TE)
+sal$OR <- exp(sal$TE_salmeterol_vs_placebo)
+sal$CI_lower <- exp(sal$TE_salmeterol_vs_placebo - 1.96 * sal$seTE)
+sal$CI_upper <- exp(sal$TE_salmeterol_vs_placebo + 1.96 * sal$seTE)
+sal[, c("studlab", "treat1", "treat2", "TE_salmeterol_vs_placebo",
+        "seTE", "OR", "CI_lower", "CI_upper")]
+```
+
+### Questions for discussion
+
+1. **Why use the log OR for pooling, and what is its null value?**
+2. **Why are OR estimates not interchangeable with other effect measures such as the risk ratio (RR) or hazard ratio (HR)?**
+3. **What is the first study's OR and 95% CI? If the CI includes 1, why does that not prove that salmeterol and placebo have equivalent effects?**
+
+## 2. Fixed-effect inverse-variance model
+
+The fixed-effect (common-effect) model assumes that every included study has the same underlying true log OR, θ. The observed study estimates may differ because of sampling error. The model gives more weight to more precise studies, using inverse-variance weights wᵢ = 1/vᵢ, where vᵢ is the sampling variance. The pooled log OR is the weighted mean of the study log ORs, and its variance is 1 divided by the sum of the weights. Exponentiating the pooled log OR and its confidence limits gives the pooled OR and 95% CI.
+
+For this model, use `metafor::rma()` with `method = "FE"`. The analysis assumes the study estimates are independent and that one shared effect is a reasonable summary for these trials.
+
+**Task 1:** Fit the fixed-effect model with `metafor` and report the pooled OR and 95% CI. Compare the pooled estimate and standard error with the study-level estimates from Section 1. Explain why the pooled estimate and its SE summarize a different quantity from any single trial estimate.
+
+```{r}
+#| eval: false
+library(metafor)
+fe <- rma(yi = sal$TE_salmeterol_vs_placebo, vi = sal$seTE^2,
+          method = "FE", test = "z", slab = sal$studlab)
+c(log_OR = as.numeric(coef(fe)), SE = fe$se,
+  OR = exp(as.numeric(coef(fe))),
+  CI_lower_OR = exp(fe$ci.lb), CI_upper_OR = exp(fe$ci.ub))
+```
+
+**Task 2:** Create a forest plot for the fixed-effect model. Identify the study estimates and CIs, their relative weights, the pooled estimate and CI, and the reference line at OR = 1. Comment on what overlap or non-overlap of study CIs can tell you.
+
+```{r}
+#| eval: false
+forest(fe, atransf = exp, refline = 0,
+       xlab = "Odds ratio (Salmeterol / Placebo)",
+       main = "Fixed-effect inverse-variance model")
+```
+
+**Task 3:** Read Q, its degrees of freedom and p-value, and I-squared from the `metafor` output. Summarize what they suggest about between-study spread and note the limits of that conclusion.
+
+```{r}
+#| eval: false
+c(Q = fe$QE, df = fe$k - 1, p_value = fe$QEp, I2_percent = fe$I2)
+```
+
+### Questions for discussion
+
+- What does the common-effect assumption say about true effects across studies, and when might it be credible?
+- Interpret the pooled OR and CI in the context of salmeterol and placebo. What does the CI not tell you?
+- In the forest plot, identify study estimates and CIs, relative weights, the pooled estimate and CI, and the OR = 1 reference line. What can overlap or non-overlap of study CIs tell you?
+- Why can the pooled estimate differ from individual study estimates? What does inverse-variance weighting contribute?
+
+## 3. Random-effects model
+
+The fixed-effect model in Section 2 assumes one shared true log OR. A random-effects model instead assumes that study-specific true log ORs vary around an average, μ. It represents two sources of variation: differences in true effects between studies, and sampling error within each study. The between-study variance is τ² and its square root, τ, is the between-study standard deviation. The REML method estimates τ²; the random-effects weights are based on each study's sampling variance plus this estimated between-study variance.
+
+For the random-effects mean, the Knapp–Hartung (KH) method adjusts the uncertainty estimate and uses a t distribution for its confidence interval. KH does not change the pooled mean or the REML estimate of τ². Its interval can be wider or narrower than a conventional REML interval, depending on the data. This practical reports both intervals so you can see the effect of the adjustment.
+
+**Task 1:** Fit the common-effect model and a REML random-effects model with KH confidence intervals. Also fit the conventional REML model to compare its interval with the KH interval.
+
+```{r}
+#| eval: false
+fe_compare <- rma(yi = sal$TE_salmeterol_vs_placebo, vi = sal$seTE^2,
+                  method = "FE", test = "z", slab = sal$studlab)
+re_reml <- rma(yi = sal$TE_salmeterol_vs_placebo, vi = sal$seTE^2,
+               method = "REML", test = "z", slab = sal$studlab,
+               control = list(tau2.init = 0.1, stepadj = 0.5))
+re_kh <- rma(yi = sal$TE_salmeterol_vs_placebo, vi = sal$seTE^2,
+             method = "REML", test = "knha", slab = sal$studlab,
+             control = list(tau2.init = 0.1, stepadj = 0.5))
+fe_compare
+re_reml
+re_kh
+```
+
+**Task 2:** Read the pooled log OR, standard error, confidence interval, and heterogeneity estimate from the `metafor` output. Compare the conventional REML and KH confidence intervals.
+
+```{r}
+#| eval: false
+data.frame(
+  model = c("Common effect", "REML", "REML + KH"),
+  log_OR = c(as.numeric(coef(fe_compare)), as.numeric(coef(re_reml)),
+             as.numeric(coef(re_kh))),
+  SE = c(fe_compare$se, re_reml$se, re_kh$se),
+  CI_lower_log_OR = c(fe_compare$ci.lb, re_reml$ci.lb, re_kh$ci.lb),
+  CI_upper_log_OR = c(fe_compare$ci.ub, re_reml$ci.ub, re_kh$ci.ub),
+  OR = exp(c(as.numeric(coef(fe_compare)), as.numeric(coef(re_reml)),
+             as.numeric(coef(re_kh)))),
+  CI_lower_OR = exp(c(fe_compare$ci.lb, re_reml$ci.lb, re_kh$ci.lb)),
+  CI_upper_OR = exp(c(fe_compare$ci.ub, re_reml$ci.ub, re_kh$ci.ub)),
+  tau2 = c(NA_real_, re_reml$tau2, re_kh$tau2)
+)
+```
+
+**Task 3:** Report Q, its degrees of freedom and p-value, I-squared, and the REML estimates of τ² and τ. Compare Q and I² with the fixed-effect results in Section 2, and explain how they relate to the REML estimate of τ² in this dataset.
+
+```{r}
+#| eval: false
+data.frame(
+  model = c("Fixed effect", "REML random effects"),
+  Q = c(fe$QE, re_kh$QE),
+  df = c(fe$k - 1, re_kh$k - 1),
+  p_value = c(fe$QEp, re_kh$QEp),
+  I2_percent = c(fe$I2, re_kh$I2),
+  tau2 = c(NA_real_, re_kh$tau2),
+  tau = c(NA_real_, sqrt(re_kh$tau2))
+)
+```
+
+### Questions for discussion
+
+- What average does the random-effects model estimate, and how does that target differ from the common-effect estimate?
+- How does adding τ² to the study variances affect the weights when τ² is greater than zero?
+- What does the KH adjustment change? Why can its confidence interval differ from the conventional REML interval even when the pooled log OR is the same?
+- Compare the common-effect, conventional REML, and KH confidence intervals. What does the KH interval add to the interpretation?
+- How do Q, I², and τ² contribute different information about heterogeneity? Does a very small estimated τ² prove that the true effects are identical?
+
+## 4. Prediction for a future study
+
+The KH confidence interval from Section 3 describes uncertainty about the **average** log OR across the distribution of studies. A prediction interval asks a different question: what effects could plausibly occur in a comparable future setting? It includes uncertainty in the average effect and the estimated between-study variation. An interval for a future study's **observed estimate** also includes that study's sampling error.
+
+For this practical, calculate approximate intervals on the log OR scale, then exponentiate the limits to return to the OR scale. Because the model estimates only an average (one fitted coefficient), use a t critical value with `k - 1` degrees of freedom. For the precision of a future study, use the median observed within-study variance as a simple proxy:
+
+$$
+\begin{aligned}
+\text{Future true effect: } & \hat{\mu} \pm t_{k-1,0.975}\sqrt{SE_{KH}^{2}+\hat{\tau}^{2}} \\
+\text{Future observed estimate: } & \hat{\mu} \pm t_{k-1,0.975}\sqrt{SE_{KH}^{2}+\hat{\tau}^{2}+v_{new}}.
+\end{aligned}
+$$
+
+These are approximate teaching intervals. The median study variance is only a proxy for the precision of a future study; the calculation does not account fully for uncertainty in estimating τ².
+
+**Task 1:** Calculate the KH confidence interval for the average OR, the prediction interval for a future true OR, and the interval for a future observed OR estimate.
+
+```{r}
+#| eval: false
+k <- re_kh$k
+t_crit <- qt(0.975, df = k - 1)
+v_new <- median(sal$seTE^2)
+mu_hat <- as.numeric(coef(re_kh))
+se_mu_kh <- re_kh$se
+tau2_hat <- re_kh$tau2
+
+pi_true <- exp(mu_hat + c(-1, 1) * t_crit *
+                 sqrt(se_mu_kh^2 + tau2_hat))
+pi_observed <- exp(mu_hat + c(-1, 1) * t_crit *
+                     sqrt(se_mu_kh^2 + tau2_hat + v_new))
+
+data.frame(
+  interval = c("KH confidence interval for average OR",
+               "Prediction interval for future true OR",
+               "Interval for future observed OR estimate"),
+  lower = c(exp(re_kh$ci.lb), pi_true[1], pi_observed[1]),
+  upper = c(exp(re_kh$ci.ub), pi_true[2], pi_observed[2])
+)
+```
+
+**Task 2:** Compare the three intervals. Explain which describes the average effect, which describes variation in a future study's true effect, and why the future observed-estimate interval is wider.
+
+### Questions for discussion
+
+- Why can a prediction interval be more useful than the pooled confidence interval when considering a new study or setting?
+- What extra source of variation is included for a future observed estimate?
+- What assumption is made by using the median observed within-study variance for `v_new`?
+- If the prediction interval includes OR = 1, what does that say about the range of effects compatible with this model? What does it not prove?

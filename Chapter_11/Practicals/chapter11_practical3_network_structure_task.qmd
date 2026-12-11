@@ -1,0 +1,192 @@
+---
+title: "Mapping the treatment network and a Bucher comparison"
+subtitle: "Practical 4 — Direct and indirect evidence"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+Practical 2 pooled direct salmeterol–placebo comparisons. Here, use the same COPD dataset to map the treatment network and estimate one additional comparison indirectly with the Bucher method.
+
+**Related reading:** [Book Chapter 11, sections 11.5.1–11.5.3](https://doi.org/10.1201/9781003300809-11) Cover network visualization, exchangeability, and the Bucher indirect comparison.
+
+## Learning objectives
+
+- Build and inspect study-level pairwise comparisons from arm-level data.
+- Read a treatment network graph and identify direct and indirect evidence.
+- Calculate a Bucher indirect estimate and its standard error and confidence interval.
+- Explain the assumptions and limits of an indirect comparison.
+
+## Bucher indirect comparison
+
+A **Bucher indirect comparison** estimates A versus C from trials comparing each treatment with the same comparator B, when no A-versus-C trial is available ([Bucher et al., 1997](https://doi.org/10.1016/S0895-4356(97)00049-8)). Orient both direct effects as treatment versus B, then subtract the pooled C-versus-B log OR from the pooled A-versus-B log OR:
+
+$$
+\widehat{\theta}_{AC} = \widehat{\theta}_{AB} - \widehat{\theta}_{CB}.
+$$
+
+If the two pooled estimates come from independent sets of studies, the variance of their difference is the sum of their variances:
+
+$$
+\mathrm{Var}(\widehat{\theta}_{AC}) = \mathrm{Var}(\widehat{\theta}_{AB}) + \mathrm{Var}(\widehat{\theta}_{CB}), \qquad
+SE(\widehat{\theta}_{AC}) = \sqrt{SE(\widehat{\theta}_{AB})^2 + SE(\widehat{\theta}_{CB})^2}.
+$$
+
+Calculate the confidence interval on the log scale, then exponentiate the estimate and limits to obtain the OR and its 95% confidence interval.
+
+The calculation relies on these assumptions and limits:
+
+- **Transitivity:** The A–B and C–B trial groups must be sufficiently similar in factors that could modify treatment effects. Otherwise, the indirect estimate may be biased.
+- **Compatible measures:** Both groups must use comparable outcome definitions, effect measures, and directions.
+- **Independence:** Add the pooled variances only when the estimates are independent; if they are correlated, include their covariance.
+- **Scope:** Bucher combines only the two specified direct comparisons. Without direct A–C evidence, it cannot test agreement between direct and indirect estimates.
+
+![Bucher indirect comparison: direct A–B and C–B evidence provides two pooled log odds ratios. Subtract the C–B estimate from the A–B estimate to obtain the indirect A–C log odds ratio; add the two variances when the estimates are independent.](figures/chapter11_bucher_indirect_comparison.svg){fig-alt="Diagram of direct A-versus-B and C-versus-B comparisons that share comparator B, and an indirect A-versus-C estimate. The equation subtracts the pooled log odds ratios and adds their variances when estimates are independent." width=100%}
+
+## 1. Draw the evidence network
+
+A **treatment network** is a graph of trial comparisons: nodes are treatments and edges are direct comparisons. Edge labels or widths can show the number of contributing studies. A path through shared treatments identifies a possible indirect comparison, but does not establish transitivity.
+
+**Task 1:** Create the study-level pairwise comparisons with `netmeta::pairwise()` and count the unique studies contributing to each treatment pair.
+
+```{r}
+#| eval: false
+
+# Step 1: Load netmeta and the arm-level dataset.
+library(netmeta)
+d <- read.csv("data/baker2009_copd.csv")
+
+# Step 2: Convert each study's treatment arms into direct pairwise contrasts.
+# treat/event/n identify treatment, event count, and sample size; studlab
+# keeps the study ID; sm = "OR" requests odds ratios as the effect measure.
+pw <- pairwise(treat = treatment, event = exac, n = total,
+               studlab = id, data = d, sm = "OR")
+
+# Step 3: Keep only contrasts with a calculable effect and standard error.
+pw <- subset(pw, is.finite(TE) & is.finite(seTE))
+
+# Step 4: Group contrasts by treatment pair and count the distinct study IDs.
+links <- aggregate(studlab ~ treat1 + treat2, data = pw,
+                   FUN = function(x) length(unique(x)))
+
+# Step 5: Name the count column and display the most-studied pairs first.
+names(links)[3] <- "studies"
+links[order(-links$studies), ]
+```
+
+**Task 2:** Draw the treatment network. Scale nodes to represent each treatment's total randomized sample size and use edge labels and widths to show the number of studies. Identify the largest node, the most frequently connected treatment, and any sparse edges.
+
+```{r}
+#| eval: false
+# Fit only the common-effect model object needed to display the network.
+nma_graph <- netmeta(TE, seTE, treat1, treat2, studlab,
+                     data = pw, sm = "OR", reference.group = "Placebo",
+                     common = TRUE, random = FALSE)
+
+# Sum randomized sample size across studies for each treatment.
+node_n <- tapply(d$total, d$treatment, sum)
+
+# Node point sizes represent total treatment sample size; edge widths and
+# labels represent the number of studies contributing to each comparison.
+netgraph(nma_graph, number.of.studies = TRUE,
+         plastic = FALSE, thickness = "number.of.studies",
+         points = TRUE, cex.points = node_n[nma_graph$trts],
+         pch.points = 21, col.points = "#26476b", bg.points = "#f3f9e9",
+         points.min = 2, points.max = 12, rescale.pointsize = sqrt)
+```
+
+**Task 3:** Inspect the graph to determine whether fluticasone and formoterol have a direct edge. If they do not, identify the indirect path through placebo.
+
+For this treatment pair, check visually whether both treatments connect to placebo and whether a direct edge joins them. Code-based checks are useful when reviewing many pairs.
+
+### Questions for discussion
+
+- In the network graph, what does a node represent and what does an edge represent?
+- What does edge thickness communicate? Does it tell you about study quality or risk of bias?
+- Is a connected path by itself enough to justify an indirect comparison? Why?
+- For fluticasone versus formoterol, state the direct evidence links and the indirect path.
+
+## 3. Bucher indirect comparison
+
+For **fluticasone versus formoterol**, pool each treatment's direct comparison with placebo, then apply the subtraction and variance rules above.
+
+**Task 4:** Calculate the pooled fluticasone-versus-placebo and formoterol-versus-placebo log ORs.
+
+```{r}
+#| eval: false
+# Pool one set of direct comparisons against placebo using a common-effect
+# inverse-variance model. Orient every estimate as active treatment vs placebo.
+pool_vs_placebo <- function(active) {
+  x <- subset(pw,
+              (treat1 == active & treat2 == "Placebo") |
+                (treat1 == "Placebo" & treat2 == active))
+
+  # Reverse the sign when pairwise() reports placebo vs active treatment.
+  x$TE_active_vs_placebo <- ifelse(x$treat1 == active, x$TE, -x$TE)
+
+  # Common-effect inverse-variance pooled log OR and its variance.
+  weights <- 1 / x$seTE^2
+  pooled_TE <- sum(weights * x$TE_active_vs_placebo) / sum(weights)
+  pooled_var <- 1 / sum(weights)
+
+  c(studies = length(unique(x$studlab)),
+    log_OR = pooled_TE,
+    variance = pooled_var,
+    SE = sqrt(pooled_var))
+}
+
+# Step 1: estimate and display each treatment's direct effect vs placebo.
+fluticasone_vs_placebo <- pool_vs_placebo("Fluticasone")
+formoterol_vs_placebo <- pool_vs_placebo("Formoterol")
+data.frame(
+  comparison = c("Fluticasone vs Placebo", "Formoterol vs Placebo"),
+  studies = c(fluticasone_vs_placebo["studies"], formoterol_vs_placebo["studies"]),
+  log_OR = c(fluticasone_vs_placebo["log_OR"], formoterol_vs_placebo["log_OR"]),
+  SE = c(fluticasone_vs_placebo["SE"], formoterol_vs_placebo["SE"])
+)
+```
+
+**Task 5:** Use the Bucher method to report the indirect fluticasone-versus-formoterol OR and 95% CI.
+
+```{r}
+#| eval: false
+
+# Step 2: subtract pooled log ORs to obtain fluticasone vs formoterol.
+indirect_log_OR <- fluticasone_vs_placebo["log_OR"] -
+                   formoterol_vs_placebo["log_OR"]
+
+# Step 3: for independent estimates, add variances and take the square root.
+indirect_variance <- fluticasone_vs_placebo["variance"] +
+                     formoterol_vs_placebo["variance"]
+indirect_SE <- sqrt(indirect_variance)
+
+# Step 4: calculate the CI on the log scale, then exponentiate to the OR scale.
+lower_log <- indirect_log_OR - 1.96 * indirect_SE
+upper_log <- indirect_log_OR + 1.96 * indirect_SE
+
+data.frame(
+  comparison = "Fluticasone vs Formoterol",
+  fluticasone_vs_placebo_log_OR = fluticasone_vs_placebo["log_OR"],
+  formoterol_vs_placebo_log_OR = formoterol_vs_placebo["log_OR"],
+  indirect_log_OR = indirect_log_OR,
+  indirect_SE = indirect_SE,
+  OR = exp(indirect_log_OR),
+  lower_95 = exp(lower_log),
+  upper_95 = exp(upper_log)
+)
+```
+
+**Task 6:** Interpret the direction of the indirect OR and state whether its 95% CI is compatible with no difference.
+
+### Questions for discussion
+
+- Why do we subtract the pooled formoterol-versus-placebo log OR from the fluticasone-versus-placebo log OR?
+- Why are the direct effects oriented consistently before subtraction?
+- What does the confidence interval tell you, and how would direct evidence add information?

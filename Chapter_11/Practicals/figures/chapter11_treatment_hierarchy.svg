@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="510" viewBox="0 0 1200 510" role="img" aria-labelledby="title desc">
+  <title id="title">From network meta-analysis to a treatment hierarchy</title>
+  <desc id="desc">Three connected steps: estimate comparative treatment effects in the network meta-analysis, calculate P-scores from estimates and uncertainty, then order treatments. A note says ranks are summaries and should be interpreted with effect estimates and confidence intervals.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1,1 L11,6 L1,11" fill="none" stroke="#26476b" stroke-width="2" />
+    </marker>
+    <style>
+      .title { font: 700 27px Arial, sans-serif; fill: #26476b; }
+      .step { font: 700 19px Arial, sans-serif; fill: #26476b; }
+      .body { font: 16px Arial, sans-serif; fill: #586779; }
+      .small { font: 14px Arial, sans-serif; fill: #586779; }
+      .label { font: 700 14px Arial, sans-serif; fill: #26476b; }
+      .green { font: 700 16px Arial, sans-serif; fill: #39752e; }
+    </style>
+  </defs>
+  <rect x="0" y="0" width="1200" height="510" rx="18" fill="#f6f4f0" />
+  <text x="40" y="48" class="title">How a frequentist NMA produces a treatment hierarchy</text>
+
+  <rect x="38" y="82" width="345" height="265" rx="16" fill="#edf4f8" stroke="#26476b" stroke-width="2" />
+  <circle cx="70" cy="116" r="19" fill="#26476b" />
+  <text x="70" y="122" text-anchor="middle" font="700 16px Arial" fill="#ffffff">1</text>
+  <text x="101" y="122" class="step">Fit the network model</text>
+  <text x="62" y="164" class="body">The NMA combines direct and</text>
+  <text x="62" y="188" class="body">indirect evidence to estimate each</text>
+  <text x="62" y="212" class="body">treatment contrast and its uncertainty.</text>
+  <line x1="75" y1="277" x2="342" y2="277" stroke="#b8c7d2" stroke-width="2" />
+  <line x1="95" y1="277" x2="95" y2="249" stroke="#26476b" stroke-width="3" />
+  <line x1="165" y1="277" x2="165" y2="229" stroke="#26476b" stroke-width="3" />
+  <line x1="235" y1="277" x2="235" y2="258" stroke="#26476b" stroke-width="3" />
+  <line x1="305" y1="277" x2="305" y2="239" stroke="#26476b" stroke-width="3" />
+  <circle cx="95" cy="249" r="6" fill="#80c42b" />
+  <circle cx="165" cy="229" r="6" fill="#80c42b" />
+  <circle cx="235" cy="258" r="6" fill="#80c42b" />
+  <circle cx="305" cy="239" r="6" fill="#80c42b" />
+  <text x="208" y="318" text-anchor="middle" class="small">Relative effects + standard errors</text>
+
+  <line x1="397" y1="214" x2="436" y2="214" stroke="#26476b" stroke-width="3" marker-end="url(#arrow)" />
+
+  <rect x="449" y="82" width="300" height="265" rx="16" fill="#fff0bb" stroke="#d49b18" stroke-width="2" />
+  <circle cx="481" cy="116" r="19" fill="#d49b18" />
+  <text x="481" y="122" text-anchor="middle" font="700 16px Arial" fill="#ffffff">2</text>
+  <text x="512" y="122" class="step">Calculate P-scores</text>
+  <text x="473" y="164" class="body">P-scores use the estimated</text>
+  <text x="473" y="188" class="body">contrasts and their uncertainty</text>
+  <text x="473" y="212" class="body">to summarize relative ordering.</text>
+  <text x="473" y="257" class="label">Lower odds are desirable here</text>
+  <line x1="484" y1="291" x2="714" y2="291" stroke="#a8a29a" stroke-width="3" />
+  <circle cx="503" cy="291" r="7" fill="#d49b18" />
+  <circle cx="598" cy="291" r="7" fill="#d49b18" />
+  <circle cx="694" cy="291" r="7" fill="#d49b18" />
+  <text x="484" y="319" class="small">0</text>
+  <text x="714" y="319" text-anchor="end" class="small">1</text>
+  <text x="598" y="336" text-anchor="middle" class="small">P-score scale</text>
+
+  <line x1="763" y1="214" x2="802" y2="214" stroke="#26476b" stroke-width="3" marker-end="url(#arrow)" />
+
+  <rect x="815" y="82" width="347" height="265" rx="16" fill="#f3f9e9" stroke="#78a83a" stroke-width="2" />
+  <circle cx="847" cy="116" r="19" fill="#78a83a" />
+  <text x="847" y="122" text-anchor="middle" font="700 16px Arial" fill="#ffffff">3</text>
+  <text x="878" y="122" class="step">Order and interpret</text>
+  <text x="840" y="164" class="body">Sort treatments by P-score, then</text>
+  <text x="840" y="188" class="body">read ranks alongside ORs and CIs.</text>
+  <text x="845" y="232" class="label">Illustrative hierarchy</text>
+  <rect x="842" y="248" width="285" height="29" rx="6" fill="#80c42b" />
+  <text x="854" y="268" font="700 14px Arial" fill="#ffffff">Higher score</text>
+  <rect x="842" y="283" width="225" height="25" rx="6" fill="#a8cf71" />
+  <text x="854" y="301" class="small">Middle score</text>
+  <rect x="842" y="314" width="160" height="20" rx="6" fill="#c9dfa9" />
+  <text x="854" y="329" font="13px Arial" fill="#39752e">Lower score</text>
+
+  <rect x="38" y="378" width="1124" height="92" rx="14" fill="#ffffff" stroke="#d9d4ca" stroke-width="2" />
+  <circle cx="72" cy="424" r="17" fill="#80c42b" />
+  <text x="72" y="430" text-anchor="middle" font="700 20px Arial" fill="#ffffff">!</text>
+  <text x="105" y="413" class="green">A rank is a summary, not a probability of being best.</text>
+  <text x="105" y="441" class="body">It does not show the size or clinical importance of a difference. Use the league table, confidence intervals,</text>
+  <text x="105" y="463" class="body">and clinical context to interpret the results.</text>
+</svg>

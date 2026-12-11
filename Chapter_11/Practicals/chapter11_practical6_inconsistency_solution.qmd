@@ -1,0 +1,154 @@
+---
+title: "Checking consistency and limitations"
+subtitle: "Practical 7 — Direct versus indirect evidence — Worked solution"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+Practicals 5 and 6 estimated and ranked the COPD treatment effects. Here, we assess the supporting evidence: compare direct and indirect estimates when both exist, inspect contrasts that sparse data leave unavailable, and practise reporting results cautiously.
+
+**Related reading:** [Book Chapter 11, sections 11.7.2–11.7.4.2](https://doi.org/10.1201/9781003300809-11) Discuss imprecision, indirectness, heterogeneity, and local and global assessment of incoherence.
+
+## Learning objectives
+
+- Check whether direct and indirect evidence agree for comparisons with both sources.
+- Identify how sparse or unusable study data affect the treatment network.
+- Write a cautious summary of NMA findings that states what the checks can and cannot establish.
+
+## NMA evaluation
+
+Two checks address different issues. **Node-splitting** compares direct and indirect estimates for the same contrast when both are available; `netmeta` derives indirect estimates by back-calculation by default. **Sparse-data inspection** identifies contrasts whose event counts do not support a standard estimate. It is a data check, not a consistency test.
+
+### Node-splitting: compare direct and indirect evidence
+
+Node-splitting estimates a contrast separately from direct trials and from the indirect network, then tests their difference. A small p-value suggests local disagreement; a large p-value does not prove agreement, particularly with imprecise estimates. The method requires direct evidence and cannot prove transitivity.
+
+### Sparse or omitted contrasts: check what information is available
+
+Some event patterns, such as events in every participant in both arms, make a conventional log OR undefined. These contrasts may be omitted when effects are prepared. Check the original counts to see why and how much evidence is lost; omission does not mean there is no treatment effect.
+
+![Schematic of two complementary NMA evaluation checks: node-splitting compares direct and indirect estimates for the same contrast, while sparse-data inspection traces an unavailable estimate back to its event counts.](figures/chapter11_nma_evaluation.svg){fig-alt="Two panels show different NMA checks. In the first, direct and indirect evidence independently estimate a treatment contrast and node-splitting compares their estimates and uncertainty. In the second, event counts in a trial arm lead to an undefined effect estimate, so the contrast is omitted and the underlying counts must be inspected. A final note says these checks inform interpretation but do not prove transitivity." width=100%}
+
+Together, the checks show where direct and indirect results may disagree and where sparse data limit the network. Neither replaces a clinical assessment of transitivity.
+
+## Evaluate the NMA
+
+**Task 1:** Run `netsplit()` and inspect its table. For one comparison, report the direct and indirect ORs, their ratio, and the p-value for their difference. Then use the code to list treatment pairs with no direct trial and explain why `netsplit()` cannot test them.
+
+```{r}
+#| eval: true
+library(netmeta)
+d <- read.csv("data/baker2009_copd.csv")
+pw <- pairwise(treat = treatment, event = exac, n = total,
+               studlab = id, data = d, sm = "OR")
+nma <- netmeta(TE, seTE, treat1, treat2, studlab,
+               data = pw, sm = "OR", reference.group = "Placebo",
+               common = FALSE, random = TRUE, method.tau = "ML")
+split <- netsplit(nma)
+print(split)
+
+# Find treatment pairs that never appear together in a trial.
+trts <- sort(unique(d$treatment))
+all_pairs <- combn(trts, 2, simplify = FALSE)
+pair_key <- function(a, b) paste(sort(c(a, b)), collapse = "|")
+observed_pairs <- unique(mapply(pair_key, pw$treat1, pw$treat2))
+no_direct <- all_pairs[!vapply(
+  all_pairs,
+  function(x) pair_key(x[1], x[2]) %in% observed_pairs,
+  logical(1)
+)]
+data.frame(comparison = vapply(
+  no_direct, function(x) paste(x, collapse = " vs "), character(1)
+))
+```
+
+::: {.callout-tip}
+**Comment.** `netsplit()` reports the number of direct studies (`k`), the network estimate (`nma`), the direct estimate, the indirect estimate, their ratio (`RoR`), and a z test with its p-value. For example, the Fluticasone–Placebo row gives direct OR 0.90, indirect OR 0.68, and p = 0.122. This does not show statistically clear disagreement, but it also does not prove the estimates agree. The default table does not display confidence intervals.
+:::
+
+::: {.callout-tip}
+**Comment.** The code lists the 12 treatment pairs that never occur together in a trial. Some can still receive an indirect network estimate, but they cannot be split into direct and indirect estimates because there is no direct estimate. The pairs are calculated from the dataset rather than copied from the `netsplit()` table.
+:::
+
+**Task 2:** Evaluate sparse and unavailable evidence. In the `netsplit()` table, use `k` (number of direct studies) and `prop` (proportion of direct evidence) to identify a comparison with little direct evidence and explain why its direct estimate may be uncertain. Then list the direct trial comparisons whose effects could not be calculated, check their event counts, and explain how these differ from pairs with no direct trial.
+
+```{r}
+#| eval: true
+# Find the comparison with the smallest direct evidence share,
+# among comparisons that have direct evidence and can be split.
+sparse_check <- data.frame(
+  comparison = split$comparison,
+  k = split$k,
+  prop = split$prop.random,
+  direct_OR = exp(split$direct.random$TE),
+  direct_low = exp(split$direct.random$lower),
+  direct_high = exp(split$direct.random$upper),
+  indirect_OR = exp(split$indirect.random$TE),
+  indirect_low = exp(split$indirect.random$lower),
+  indirect_high = exp(split$indirect.random$upper),
+  RoR = exp(split$compare.random$TE),
+  p_value = split$compare.random$p
+)
+sparse_check <- subset(sparse_check, k > 0 & is.finite(p_value))
+sparse_check <- sparse_check[which.min(sparse_check$prop), ]
+sparse_check[-1] <- lapply(sparse_check[-1], round, digits = 2)
+sparse_check
+
+# Find direct study comparisons without an estimable log OR or standard error.
+bad <- subset(pw, is.na(TE) | is.na(seTE) | !is.finite(TE) | !is.finite(seTE))
+bad[, intersect(c("studlab", "treat1", "treat2", "TE", "seTE"), names(bad))]
+d[d$id %in% bad$studlab, ]
+```
+
+::: {.callout-tip}
+**Comment.** The first output identifies Formoterol–Tiotropium as the sparsest comparison that can be node-split: only one study contributes direct evidence (`k = 1`), representing 4% of the total evidence (`prop = 0.04`). Its direct OR is about 4.20 (95% CI 1.30 to 13.60), compared with an indirect OR of about 1.38 (95% CI 1.08 to 1.75); the direct-versus-indirect test has p = 0.068. The wide direct interval shows substantial uncertainty, and the p-value does not establish agreement. The second output shows that Trial 39 has all participants recorded as experiencing an exacerbation in its three arms. It contains three direct comparisons with undefined log ORs and standard errors: Fluticasone+Salmeterol–Placebo, Fluticasone+Salmeterol–Salmeterol, and Salmeterol–Placebo. These are not pairs with no direct trial; a trial exists, but its standard effect estimate is unavailable.
+:::
+
+**Task 3:** Interpret one network estimate. Using the output below and your checks from Tasks 1–2, write two or three sentences stating the outcome, model, estimated effect, uncertainty, and one important limitation.
+
+```{r}
+#| eval: true
+log_or <- nma$TE.random["Fluticasone", "Placebo"]
+se_log_or <- nma$seTE.random["Fluticasone", "Placebo"]
+z <- qnorm(0.975)
+
+data.frame(
+  comparison = "Fluticasone vs Placebo",
+  OR = round(exp(log_or), 2),
+  lower_95 = round(exp(log_or - z * se_log_or), 2),
+  upper_95 = round(exp(log_or + z * se_log_or), 2)
+)
+```
+
+::: {.callout-tip}
+**Comment.** For fluticasone versus placebo, the random-effects NMA estimates an OR of 0.86 (95% CI 0.76 to 0.98), corresponding to about 14% lower odds of at least one COPD exacerbation; the interval is compatible with roughly 2% to 24% lower odds. Task 1 shows that this contrast is supported by eight direct studies (`k = 8`; `prop = 0.86`): the direct OR is 0.90 and the indirect OR is 0.68 (p = 0.122 for their difference). This test does not show clear disagreement, but it cannot establish that the estimates agree. Task 2 identifies the specific data problem: in Trial 39, all three arms had 6 of 6 participants experience an exacerbation, so the Fluticasone+Salmeterol–Placebo, Fluticasone+Salmeterol–Salmeterol, and Salmeterol–Placebo log ORs could not be calculated and were omitted. The Fluticasone–Placebo comparison still has direct evidence, but the omitted contrasts reduce information for those other parts of the network. The dataset lacks the clinical and methodological detail needed to assess transitivity fully.
+:::
+
+## Questions for discussion and answers
+
+::: {.callout-tip}
+**What does node-splitting test, and what can it not prove?**
+
+**Reply.** Node-splitting compares direct and indirect evidence for a contrast. It can identify disagreement, but statistical tests may have low power and cannot prove consistency or transitivity.
+
+**Which comparisons have no direct estimate to compare, and why can `netsplit()` not test them?**
+
+**Reply.** The code in Task 1 identifies the 12 pairs absent from all direct trial comparisons. The connected network may still provide indirect estimates for them, but `netsplit()` needs both direct and indirect estimates to calculate a difference. Trial 39 is a separate case: it contains three direct comparisons, but their log ORs are undefined, as shown in Task 2.
+
+**How can zero-event arms affect the network and its conclusions?**
+
+**Reply.** Zero-event patterns can make log odds ratios and standard errors undefined, leading comparisons to be omitted or requiring an explicit alternative method. This can remove information and weaken network connections.
+
+**Which checks would you complete before presenting these results as a clinical evidence synthesis?**
+
+**Reply.** Check the review protocol, eligibility, outcome definitions, risk of bias, transitivity across effect modifiers, model assumptions, sparse data handling, sensitivity analyses, and whether the evidence applies to the target population.
+
+:::

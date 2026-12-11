@@ -1,0 +1,34 @@
+---
+title: "Chapter 11 practicals"
+---
+
+These eight practicals accompany Chapter 11, **Principles of meta-analysis and indirect treatment comparisons**. They use the COPD randomized-trial arm data from `Baker2009`, distributed with the R package `netmeta` and discussed in the linked chapter example. The endpoint is one or more COPD exacerbations, recorded as a binary event.
+
+The source file is [`data/baker2009_copd.csv`](data/baker2009_copd.csv), an arm-level table of 94 rows from 39 randomized trials. Each row contains study, year, treatment, exacerbation events, and sample size. The network compares placebo with five medicines (fluticasone, budesonide, salmeterol, formoterol, and tiotropium) and two combination treatments. The data are aggregate RCT results, not individual patient records or real-world observational evidence. The dataset is associated with Baker, Baker, and Coleman (2009), [“Pharmacologic Treatments for Chronic Obstructive Pulmonary Disease: A Mixed-Treatment Comparison Meta-analysis”](https://doi.org/10.1592/phco.29.8.891), *Pharmacotherapy*, 29(8), 891–905.
+
+## Practical sequence
+
+| Practical | Topic | Focus | Task | Worked solution |
+|---|---|---|---|---|
+| 1 | Evidence readiness | Understand the arm-level data and formulate a synthesis question. | [Task](chapter11_practical1_evidence_readiness_task.qmd) | [Solution](chapter11_practical1_evidence_readiness_solution.qmd) |
+| 2 | Pairwise meta-analysis | Pool salmeterol-versus-placebo study effects; interpret heterogeneity and prediction. | [Task](chapter11_practical2_pairwise_meta_analysis_task.qmd) | [Solution](chapter11_practical2_pairwise_meta_analysis_solution.qmd) |
+| 3 | Meta-regression | Explore whether the salmeterol-versus-placebo effect varies by study publication year. | [Task](chapter11_practical7_meta_regression_task.qmd) | [Solution](chapter11_practical7_meta_regression_solution.qmd) |
+| 4 | Network structure and Bucher method | Map direct comparisons, calculate a placebo-anchored indirect estimate, and discuss transitivity. | [Task](chapter11_practical3_network_structure_task.qmd) | [Solution](chapter11_practical3_network_structure_solution.qmd) |
+| 5 | Network meta-analysis | Estimate relative effects across the treatment network. | [Task](chapter11_practical4_frequentist_nma_task.qmd) | [Solution](chapter11_practical4_frequentist_nma_solution.qmd) |
+| 6 | Treatment ranking | Calculate P-scores and interpret rankings with effect estimates and uncertainty. | [Task](chapter11_practical5_treatment_ranking_task.qmd) | [Solution](chapter11_practical5_treatment_ranking_solution.qmd) |
+| 7 | Inconsistency and limitations | Compare direct and indirect evidence and discuss sparse or omitted data. | [Task](chapter11_practical6_inconsistency_task.qmd) | [Solution](chapter11_practical6_inconsistency_solution.qmd) |
+| 8 | Bayesian NMA and rankings | Fit an arm-based consistency model; interpret posterior effects, rankograms, and SUCRA. | [Task](chapter11_practical8_bayesian_nma_task.qmd) | [Solution](chapter11_practical8_bayesian_nma_solution.qmd) |
+
+## Software
+
+Install the packages used in the practicals with:
+
+```r
+install.packages(c("meta", "netmeta", "metafor", "gemtc", "rjags"))
+```
+
+The dataset is included as a CSV, so students do not need to load the `Baker2009` object from the `netmeta` package. The NMA and network plots use `netmeta`; the pairwise meta-analysis uses `meta`; the meta-regression uses `metafor`; and the Bayesian model uses `gemtc` with `rjags`. Install the JAGS software separately before running Practical 8; `rjags` connects R to JAGS.
+
+## Interpretation note
+
+These practicals teach methods for synthesizing randomized trials. The file contains limited information about patient characteristics, outcome definitions, follow-up, and risk of bias. Consult the source reports before making clinical judgments. Some comparisons may be omitted by standard log-odds-ratio calculations when event counts make an estimate undefined; the practicals explicitly inspect this limitation.

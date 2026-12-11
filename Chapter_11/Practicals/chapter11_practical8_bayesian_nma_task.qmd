@@ -1,0 +1,141 @@
+---
+title: "Bayesian network meta-analysis and treatment rankings"
+subtitle: "Practical 8 — Posterior effects, rankograms, and SUCRA"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+The previous practical used a frequentist NMA to estimate and evaluate treatment effects. Here, use the COPD trial data reported by [Baker et al. (2009)](https://doi.org/10.1592/phco.29.8.891) to fit Bayesian fixed-effect and random-effects models using methods described in [Chapter 11 (Debray et al., 2026)](https://doi.org/10.1201/9781003300809-11), then compare estimates and explore treatment rankings.
+
+**Related reading:** [Book Chapter 11, sections 11.5.4.1, 11.6.1–11.6.2, and 11.7.2](https://doi.org/10.1201/9781003300809-11) Provide background on NMA models, ranking summaries, and imprecision.
+
+## Learning objectives
+
+- Explain the likelihood, prior, posterior, and consistency model used in Bayesian NMA.
+- Compare fixed-effect and random-effects posterior estimates and describe the role of the heterogeneity prior.
+- Interpret posterior relative effects and treatment rank probabilities.
+- Calculate and plot SUCRA and rankograms while recognizing their limitations.
+
+## Bayesian network meta-analysis
+
+Bayesian NMA combines direct and indirect comparisons across a network. It combines the trial data with prior assumptions to estimate a **posterior distribution** for each treatment effect, representing uncertainty about that effect given the data and model.
+
+A **rank probability** is the model's estimated probability that a treatment occupies a particular position, such as first or second. **SUCRA** summarizes the rank probabilities into one value from 0 to 1; a higher value means a treatment tends to rank higher across the network. Neither measure tells us how large or clinically important the treatment differences are.
+
+## Fit the Bayesian model
+
+Use `gemtc` with JAGS; install JAGS separately, then install `gemtc` and `rjags`. Each fit uses four chains, with 5,000 iterations for the fixed-effect model and 50,000 for the random-effects model. Check convergence before interpreting results.
+
+**Task 1:** Fit and compare fixed-effect and random-effects models. Report the OR and 95% credible interval for fluticasone, tiotropium, and budesonide+formoterol versus placebo. Report τ and check convergence.
+
+In the output, `sd.d` is `gemtc`'s label for the between-study standard deviation, τ.
+
+```{r}
+#| eval: false
+# Step 1: Load gemtc and read the study arm data.
+library(gemtc)
+d <- read.csv("data/baker2009_copd.csv")
+
+# Step 2: Give each treatment a simple ID for gemtc, while keeping its display name.
+treatment_key <- data.frame(description = unique(d$treatment))
+treatment_key$id <- gsub("[^A-Za-z0-9_]", "_", treatment_key$description)
+
+# Step 3: Put the data into gemtc's required arm-level format.
+# Each row is one treatment arm in one study.
+bdata <- data.frame(study = d$id,
+                    treatment = treatment_key$id[match(d$treatment, treatment_key$description)],
+                    responders = d$exac,
+                    sampleSize = d$total)
+
+# Step 4: Build the network from the arm-level data.
+network <- mtc.network(data.ab = bdata,
+                       treatments = treatment_key[c("id", "description")])
+
+# Step 5: Define and run the fixed-effect model.
+# This model assumes one shared true treatment effect across studies.
+model.fixed <- mtc.model(network, type = "consistency",
+                         likelihood = "binom", link = "logit",
+                         linearModel = "fixed", re.prior.sd = 2.5)
+fit.fixed <- mtc.run(model.fixed, n.adapt = 1000, n.iter = 5000)
+
+# Step 6: Define and run the random-effects model.
+# This model allows study effects to vary; the prior for tau is Uniform(0, 2).
+model.random <- mtc.model(network, type = "consistency",
+                          likelihood = "binom", link = "logit",
+                          linearModel = "random", re.prior.sd = 2.5,
+                          hy.prior = mtc.hy.prior("std.dev", "dunif", 0, 2))
+fit.random <- mtc.run(model.random, n.adapt = 1000, n.iter = 50000)
+
+# Step 7: Select three treatment-versus-placebo effects and the 95% credible limits.
+keep <- c("d.Placebo.Fluticasone", "d.Placebo.Tiotropium",
+          "d.Placebo.Budesonide_Formoterol")
+cols <- c("2.5%", "50%", "97.5%")
+
+# Step 8: Convert log-OR quantiles to ORs and display both model results.
+fixed_or <- exp(summary(relative.effect(fit.fixed, t1 = "Placebo"))$summaries$quantiles[keep, cols])
+random_or <- exp(summary(relative.effect(fit.random, t1 = "Placebo"))$summaries$quantiles[keep, cols])
+rownames(fixed_or) <- rownames(random_or) <- c("Fluticasone", "Tiotropium", "Budesonide + Formoterol")
+rbind(Fixed_effect = fixed_or, Random_effects = random_or)
+# Step 9: Summarize tau and check whether the MCMC chains converged.
+# gemtc labels the between-study standard deviation tau as sd.d.
+summary(fit.random)$summaries$quantiles["sd.d", cols]
+coda::gelman.diag(coda::as.mcmc.list(fit.random), multivariate = FALSE)
+```
+
+**Task 2:** Calculate treatment rank probabilities and SUCRA from the random-effects model, then draw a rankogram. Explain whether the ranking identifies one certain best treatment.
+
+Because fewer exacerbations are preferred, set lower event odds as the better outcome.
+
+```{r}
+#| eval: false
+# Step 1: Estimate the probability that each treatment has each rank.
+# Lower odds of exacerbation are better, hence preferredDirection = -1.
+rank_prob <- rank.probability(fit.random, preferredDirection = -1)
+
+# Step 2: Replace gemtc's treatment IDs with readable names and display probabilities.
+rownames(rank_prob) <- treatment_key$description[
+  match(rownames(rank_prob), treatment_key$id)
+]
+rank_prob
+
+# Step 3: Summarize the rank probabilities with SUCRA and order treatments.
+sucra_values <- sucra(rank_prob)
+ranking <- data.frame(treatment = names(sucra_values),
+                      SUCRA = as.numeric(sucra_values))
+ranking[order(-ranking$SUCRA), ]
+
+# Step 4: Plot the rank probabilities (the rankogram).
+plot(rank_prob, beside = TRUE)
+```
+
+**Task 3:** Compare the Bayesian SUCRA values with the frequentist P-scores from Practical 5. Then compare the Bayesian random-effects ORs and 95% credible intervals with the frequentist random-effects ORs and 95% confidence intervals for fluticasone, tiotropium, and budesonide+formoterol versus placebo. Describe what is similar and what differs.
+
+## Questions for discussion
+
+- What does the posterior distribution of a treatment effect add beyond a single point estimate?
+- How should rank uncertainty be communicated, and what does a rankogram show?
+- Why can SUCRA be misleading if read without effect sizes and credible intervals?
+- Why might the Bayesian random-effects estimates differ slightly from the frequentist random-effects estimates in Practical 5?
+- How could the prior for τ affect a Bayesian random-effects NMA, and what sensitivity analysis could help assess this?
+
+
+
+## References
+
+These references are cited across the practical sequence. The chapter and Baker et al. citations also appear in this practical's introduction.
+
+- Debray, T. P. A., Dennis, N., Mavridis, D., Bardet, A., & Dias, S. (2026). Principles of meta-analysis and indirect treatment comparisons. In T. P. A. Debray, T.-L. Nguyen, & R. W. Platt (Eds.), *Comparative effectiveness and personalized medicine research using real-world data* (pp. 205–275). CRC Press. [https://doi.org/10.1201/9781003300809-11](https://doi.org/10.1201/9781003300809-11)
+- Hosseini, M.-S., et al. (2024). Formulating research questions for evidence-based studies. *Journal of Medicine, Surgery, and Public Health, 2*, 100046. [https://doi.org/10.1016/j.glmedi.2023.100046](https://doi.org/10.1016/j.glmedi.2023.100046)
+- Baker, W. L., Baker, E. L., & Coleman, C. I. (2009). Pharmacologic treatments for chronic obstructive pulmonary disease: A mixed-treatment comparison meta-analysis. *Pharmacotherapy, 29*(8), 891–905. [https://doi.org/10.1592/phco.29.8.891](https://doi.org/10.1592/phco.29.8.891)
+- Dias, S., Sutton, A. J., Ades, A. E., & Welton, N. J. (2013a). Evidence synthesis for decision making 2: A generalized linear modeling framework for pairwise and network meta-analysis of randomized controlled trials. *Medical Decision Making, 33*(5), 607–617. [https://doi.org/10.1177/0272989X12458724](https://doi.org/10.1177/0272989X12458724)
+- Dias, S., Sutton, A. J., Welton, N. J., & Ades, A. E. (2013b). Evidence synthesis for decision making 3: Heterogeneity—subgroups, meta-regression, bias, and bias-adjustment. *Medical Decision Making, 33*(5), 618–640. [https://doi.org/10.1177/0272989X13485157](https://doi.org/10.1177/0272989X13485157)
+- Bucher, H. C., Guyatt, G. H., Griffith, L. E., & Walter, S. D. (1997). The results of direct and indirect treatment comparisons in meta-analysis of randomized controlled trials. *Journal of Clinical Epidemiology, 50*, 683–691. [https://doi.org/10.1016/S0895-4356(97)00049-8](https://doi.org/10.1016/S0895-4356(97)00049-8)
+- Dias, S., & Caldwell, D. M. (2019). Network meta-analysis explained. *Archives of Disease in Childhood – Fetal and Neonatal Edition, 104*(1), F8–F12. [https://doi.org/10.1136/archdischild-2018-315224](https://doi.org/10.1136/archdischild-2018-315224)

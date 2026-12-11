@@ -1,0 +1,80 @@
+---
+title: "Treatment rankings and uncertainty"
+subtitle: "Practical 6 — P-scores and the league table"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+Practical 5 estimated treatment effects with a frequentist NMA. Here, use the same data and model to summarize the hierarchy with P-scores, then compare the ranking with effect estimates and confidence intervals. The model is refitted so this practical can run on its own.
+
+**Related reading:** [Book Chapter 11, sections 11.6.1–11.6.2](https://doi.org/10.1201/9781003300809-11) Explain rankograms, SUCRA, and P-scores.
+
+## Learning objectives
+
+- Explain how P-scores summarize a frequentist NMA.
+- Calculate and interpret a treatment ranking for an undesirable outcome.
+- Relate treatment rank to effect size, uncertainty, and clinical interpretation.
+
+## Treatment hierarchy
+
+A **treatment hierarchy** orders NMA treatments from those that tend to perform better to those that tend to perform worse. Here, fewer COPD exacerbations are better, so lower ORs favor treatment.
+
+Each treatment, including a combination treatment, is one **node**. A P-score summarizes how a treatment compares with all other nodes using the estimated effects and their uncertainty; it is not a comparison with placebo alone. An OR and confidence interval describe one specified comparison, such as a treatment versus placebo.
+
+The procedure follows the NMA:
+
+1. Fit the NMA to estimate relative treatment effects and their standard errors.
+2. Use `netrank()` to calculate a **P-score** from 0 to 1, summarizing the average certainty that a treatment performs better than each competing treatment.
+3. Order treatments by P-score and compare that order with the league table and confidence intervals.
+
+A P-score is not the probability that a treatment is best. Call the highest score **highest-ranked in this network and model**; it does not prove superiority or clinical importance. Interpret ranks with effect estimates and confidence intervals.
+
+![Schematic showing P-score ranking after a frequentist NMA: fitted network estimates and standard errors are summarized into scores and ordered as a treatment hierarchy, which must be interpreted with effect estimates and uncertainty.](figures/chapter11_treatment_hierarchy.svg){fig-alt="A three-step schematic: fit a frequentist NMA to estimate treatment effects and standard errors, calculate P-scores from those estimates, and order treatments into a hierarchy. A note reminds readers that the ranking is not a probability of being best and does not replace effect estimates or confidence intervals." width=100%}
+
+## Ranking evaluation
+
+The code refits the same random-effects NMA used in Practical 5, then calculates its P-scores.
+
+**Task 1:** Fit the random-effects NMA and calculate P-scores. Report the treatments from highest to lowest P-score.
+
+```{r}
+#| eval: false
+
+library(netmeta)
+d <- read.csv("data/baker2009_copd.csv")
+pw <- pairwise(treat = treatment, event = exac, n = total,
+               studlab = id, data = d, sm = "OR")
+
+# First fit the NMA, as in Practical 5.
+nma <- netmeta(TE, seTE, treat1, treat2, studlab,
+               data = pw, sm = "OR", reference.group = "Placebo",
+               common = FALSE, random = TRUE, method.tau = "ML")
+
+# Then calculate P-scores from the fitted NMA.
+ranks <- netrank(nma, small.values = "desirable")
+ranks
+```
+
+**Task 2:** Display the league table. For the highest-ranked treatment, report its network OR and 95% CI versus placebo. Does its rank alone show how large or certain that effect is?
+
+```{r}
+#| eval: false
+
+netleague(nma, digits = 2)
+```
+
+**Task 3:** COPD exacerbation is an undesirable event. Explain why a lower OR is favorable and why the ranking direction must match the outcome. What additional information would you need before treating the highest-ranked option as the preferred treatment?
+
+## Questions for discussion
+
+- What does a P-score summarize, and what does it not represent?
+- Why should treatment ranks be shown alongside effect estimates and confidence intervals?
+- What clinical information would be needed before recommending the highest-ranked treatment?

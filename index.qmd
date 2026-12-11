@@ -22,27 +22,27 @@ The practical collections include learner task pages; worked solutions are linke
 
 Work through the practicals in sequence. They use a shared simulated cohort to estimate treatment effects using different propensity-score methods.
 
-| Practical | Focus | Task | Worked solution |
-|---|---|---|---|
-| Baseline comparison and propensity-score estimation | Inspect the cohort, estimate propensity scores, and assess overlap and balance. | [Open the task](Chapter_7/chapter7_practical1_task.html) | [Open the solution](Chapter_7/chapter7_practical1_solution.html) |
-| Propensity-score matching | Match participants and estimate the ATT. | [Open the task](Chapter_7/chapter7_practical2_task.html) | [Open the solution](Chapter_7/chapter7_practical2_solution.html) |
-| Propensity-score stratification | Estimate treatment effects within propensity-score strata. | [Open the task](Chapter_7/chapter7_practical3_task.html) | [Open the solution](Chapter_7/chapter7_practical3_solution.html) |
-| Propensity-score weighting | Estimate treatment effects with propensity-score weights. | [Open the task](Chapter_7/chapter7_practical4_task.html) | [Open the solution](Chapter_7/chapter7_practical4_solution.html) |
-| Regression adjustment for the propensity score | Adjust the outcome model for the estimated propensity score. | [Open the task](Chapter_7/chapter7_practical5_task.html) | [Open the solution](Chapter_7/chapter7_practical5_solution.html) |
+| Practical | Topic | Focus | Learner task | Worked solution |
+|---|---|---|---|---|
+| 1 | Baseline comparison and propensity-score estimation | Inspect the cohort, estimate propensity scores, and assess overlap and balance. | [Task](Chapter_7/chapter7_practical1_task.html) | [Solution](Chapter_7/chapter7_practical1_solution.html) |
+| 2 | Propensity-score matching | Match participants and estimate the ATT. | [Task](Chapter_7/chapter7_practical2_task.html) | [Solution](Chapter_7/chapter7_practical2_solution.html) |
+| 3 | Propensity-score stratification | Estimate treatment effects within propensity-score strata. | [Task](Chapter_7/chapter7_practical3_task.html) | [Solution](Chapter_7/chapter7_practical3_solution.html) |
+| 4 | Propensity-score weighting | Estimate treatment effects with propensity-score weights. | [Task](Chapter_7/chapter7_practical4_task.html) | [Solution](Chapter_7/chapter7_practical4_solution.html) |
+| 5 | Regression adjustment for the propensity score | Adjust the outcome model for the estimated propensity score. | [Task](Chapter_7/chapter7_practical5_task.html) | [Solution](Chapter_7/chapter7_practical5_solution.html) |
 
 ## Chapter 8: Effect modification in non-randomized studies
 
 These seven practicals use a shared simulated cohort to compare DMF with TERI. The binary outcome `y` indicates whether a patient had any relapse (`1` = yes, `0` = no). Previous DMT efficacy is the treatment-effect modifier. Age predicts previous efficacy and relapse but not current treatment; gender and prior relapse count predict both treatment assignment and relapse.
 
-| Practical | Focus | Task | Worked solution |
-|---|---|---|---|
-| 1. Introduction and exploration | Explore the cohort and DAG; identify previous DMT efficacy as the treatment-effect modifier. | [Open the task](Chapter_8/chapter8_practical1_task.html) | [Open the solution](Chapter_8/chapter8_practical1_solution.html) |
-| 2. Effect Modification vs Interaction | Distinguish subgroup effect modification from causal interaction and compare risk scales. | [Open the task](Chapter_8/chapter8_practical2_task.html) | [Open the solution](Chapter_8/chapter8_practical2_solution.html) |
-| 3. Covariate adjustment | Estimate efficacy-specific treatment ORs from an adjusted interaction model. | [Open the task](Chapter_8/chapter8_practical3_task.html) | [Open the solution](Chapter_8/chapter8_practical3_solution.html) |
-| 4. Propensity-score matching | Compare stratified and joint matching designs for subgroup effects. | [Open the task](Chapter_8/chapter8_practical4_task.html) | [Open the solution](Chapter_8/chapter8_practical4_solution.html) |
-| 5. Propensity-score weighting | Compare common, separate, and subgroup-balancing ATT weights. | [Open the task](Chapter_8/chapter8_practical5_task.html) | [Open the solution](Chapter_8/chapter8_practical5_solution.html) |
-| 6. Covariate adjustment for the propensity score | Compare continuous-score and quintile adjustment. | [Open the task](Chapter_8/chapter8_practical6_task.html) | [Open the solution](Chapter_8/chapter8_practical6_solution.html) |
-| 7. Propensity-score stratification | Form three ATT subclasses and estimate treatment ORs by previous efficacy. | [Open the task](Chapter_8/chapter8_practical7_task.html) | [Open the solution](Chapter_8/chapter8_practical7_solution.html) |
+| Practical | Topic | Focus | Learner task | Worked solution |
+|---|---|---|---|---|
+| 1 | Introduction and exploration | Explore the cohort and DAG; identify previous DMT efficacy as the treatment-effect modifier. | [Task](Chapter_8/chapter8_practical1_task.html) | [Solution](Chapter_8/chapter8_practical1_solution.html) |
+| 2 | Effect Modification vs Interaction | Distinguish subgroup effect modification from causal interaction and compare risk scales. | [Task](Chapter_8/chapter8_practical2_task.html) | [Solution](Chapter_8/chapter8_practical2_solution.html) |
+| 3 | Covariate adjustment | Estimate efficacy-specific treatment ORs from an adjusted interaction model. | [Task](Chapter_8/chapter8_practical3_task.html) | [Solution](Chapter_8/chapter8_practical3_solution.html) |
+| 4 | Propensity-score matching | Compare stratified and joint matching designs for subgroup effects. | [Task](Chapter_8/chapter8_practical4_task.html) | [Solution](Chapter_8/chapter8_practical4_solution.html) |
+| 5 | Propensity-score weighting | Compare common, separate, and subgroup-balancing ATT weights. | [Task](Chapter_8/chapter8_practical5_task.html) | [Solution](Chapter_8/chapter8_practical5_solution.html) |
+| 6 | Covariate adjustment for the propensity score | Compare continuous-score and quintile adjustment. | [Task](Chapter_8/chapter8_practical6_task.html) | [Solution](Chapter_8/chapter8_practical6_solution.html) |
+| 7 | Propensity-score stratification | Form three ATT subclasses and estimate treatment ORs by previous efficacy. | [Task](Chapter_8/chapter8_practical7_task.html) | [Solution](Chapter_8/chapter8_practical7_solution.html) |
 
 [Open the Chapter 8 practicals index](Chapter_8/index.html) for the shared data description and links to all seven activities.
 
@@ -50,15 +50,32 @@ These seven practicals use a shared simulated cohort to compare DMF with TERI. T
 
 These five practicals use one simulated TERI-DMF cohort to explore propensity and prognostic scores, estimate treatment effects, and combine the two scores.
 
-| Practical | Focus | Task | Worked solution |
-|---|---|---|---|
-| 1. Data exploration | Explore the cohort and its data-generating diagram. | [Open the task](Chapter_9/Practicals/chapter9_practical1_data_exploration_task.html) | [Open the solution](Chapter_9/Practicals/chapter9_practical1_data_exploration_solution.html) |
-| 2. Propensity vs Prognostic score | Compare the scores and evaluate their assumptions. | [Open the task](Chapter_9/Practicals/chapter9_practical2_propensity_vs_prognostic_task.html) | [Open the solution](Chapter_9/Practicals/chapter9_practical2_propensity_vs_prognostic_solution.html) |
-| 3. Prognostic score estimation | Fit and assess treatment-specific outcome models. | [Open the task](Chapter_9/Practicals/chapter9_practical3_prognostic_score_estimation_task.html) | [Open the solution](Chapter_9/Practicals/chapter9_practical3_prognostic_score_estimation_solution.html) |
-| 4. Treatment effect estimation using the prognostic score | Estimate ATT and ATE using direct substitution, stratification, and matching. | [Open the task](Chapter_9/Practicals/chapter9_practical4_treatment_effect_estimation_task.html) | [Open the solution](Chapter_9/Practicals/chapter9_practical4_treatment_effect_estimation_solution.html) |
-| 5. Combining propensity scores and prognostic scores | Estimate treatment effects using two-score matching and AIPW. | [Open the task](Chapter_9/Practicals/chapter9_practical5_combining_scores_task.html) | [Open the solution](Chapter_9/Practicals/chapter9_practical5_combining_scores_solution.html) |
+| Practical | Topic | Focus | Learner task | Worked solution |
+|---|---|---|---|---|
+| 1 | Data exploration | Explore the cohort and its data-generating diagram. | [Task](Chapter_9/Practicals/chapter9_practical1_data_exploration_task.html) | [Solution](Chapter_9/Practicals/chapter9_practical1_data_exploration_solution.html) |
+| 2 | Propensity vs Prognostic score | Compare the scores and evaluate their assumptions. | [Task](Chapter_9/Practicals/chapter9_practical2_propensity_vs_prognostic_task.html) | [Solution](Chapter_9/Practicals/chapter9_practical2_propensity_vs_prognostic_solution.html) |
+| 3 | Prognostic score estimation | Fit and assess treatment-specific outcome models. | [Task](Chapter_9/Practicals/chapter9_practical3_prognostic_score_estimation_task.html) | [Solution](Chapter_9/Practicals/chapter9_practical3_prognostic_score_estimation_solution.html) |
+| 4 | Treatment effect estimation using the prognostic score | Estimate ATT and ATE using direct substitution, stratification, and matching. | [Task](Chapter_9/Practicals/chapter9_practical4_treatment_effect_estimation_task.html) | [Solution](Chapter_9/Practicals/chapter9_practical4_treatment_effect_estimation_solution.html) |
+| 5 | Combining propensity scores and prognostic scores | Estimate treatment effects using two-score matching and AIPW. | [Task](Chapter_9/Practicals/chapter9_practical5_combining_scores_task.html) | [Solution](Chapter_9/Practicals/chapter9_practical5_combining_scores_solution.html) |
 
 [Open the Chapter 9 practicals index](Chapter_9/Practicals/index.html) for learning objectives and dataset details.
+
+## Chapter 11: Principles of meta-analysis and indirect treatment comparisons
+
+These eight practicals use aggregate arm-level data from the COPD randomized trials reported by Baker et al. (2009). Work through evidence readiness, pairwise meta-analysis, meta-regression, Bucher indirect comparison, frequentist network meta-analysis, treatment ranking, inconsistency checks, and Bayesian network meta-analysis.
+
+| Practical | Topic | Focus | Learner task | Worked solution |
+|---|---|---|---|---|
+| 1 | Evidence readiness | Inspect the trial-arm data and define the synthesis question. | [Task](Chapter_11/Practicals/chapter11_practical1_evidence_readiness_task.html) | [Solution](Chapter_11/Practicals/chapter11_practical1_evidence_readiness_solution.html) |
+| 2 | Pairwise meta-analysis | Pool salmeterol-versus-placebo effects; interpret heterogeneity and prediction. | [Task](Chapter_11/Practicals/chapter11_practical2_pairwise_meta_analysis_task.html) | [Solution](Chapter_11/Practicals/chapter11_practical2_pairwise_meta_analysis_solution.html) |
+| 3 | Meta-regression | Explore whether study effects vary with publication year. | [Task](Chapter_11/Practicals/chapter11_practical7_meta_regression_task.html) | [Solution](Chapter_11/Practicals/chapter11_practical7_meta_regression_solution.html) |
+| 4 | Network structure and Bucher method | Map direct evidence and estimate an indirect treatment comparison. | [Task](Chapter_11/Practicals/chapter11_practical3_network_structure_task.html) | [Solution](Chapter_11/Practicals/chapter11_practical3_network_structure_solution.html) |
+| 5 | Network meta-analysis | Estimate treatment effects jointly across the network. | [Task](Chapter_11/Practicals/chapter11_practical4_frequentist_nma_task.html) | [Solution](Chapter_11/Practicals/chapter11_practical4_frequentist_nma_solution.html) |
+| 6 | Treatment ranking | Calculate P-scores and interpret rankings with effect estimates and uncertainty. | [Task](Chapter_11/Practicals/chapter11_practical5_treatment_ranking_task.html) | [Solution](Chapter_11/Practicals/chapter11_practical5_treatment_ranking_solution.html) |
+| 7 | Inconsistency and limitations | Compare direct and indirect evidence and inspect sparse or omitted contrasts. | [Task](Chapter_11/Practicals/chapter11_practical6_inconsistency_task.html) | [Solution](Chapter_11/Practicals/chapter11_practical6_inconsistency_solution.html) |
+| 8 | Bayesian NMA and rankings | Fit Bayesian NMA models and interpret posterior effects, rankograms, and SUCRA. | [Task](Chapter_11/Practicals/chapter11_practical8_bayesian_nma_task.html) | [Solution](Chapter_11/Practicals/chapter11_practical8_bayesian_nma_solution.html) |
+
+[Open the Chapter 11 practicals index](Chapter_11/Practicals/index.html) for learning objectives, dataset details, and the complete sequence. The COPD dataset is available on the [downloads page](downloads.html).
 
 ## Chapter 10: Missing data
 
@@ -66,22 +83,22 @@ These practicals explore incomplete study data and use multiple imputation befor
 
 Work through the activities in order: **Exploration** builds familiarity with the study data and missingness; **Multiple imputation** uses those findings to specify and assess an imputation model, then compares treatment-effect analyses.
 
-| Practical | Focus | Task | Worked solution |
-|---|---|---|---|
-| **Exploration** | Understand the study variables, inspect missingness, and prepare for the analysis. | [Open the task](Chapter10/Practicals/chapter10_exploration_task.html) | [Open the solution](Chapter10/Practicals/chapter10_exploration_solution.html) |
-| **Multiple imputation** | Impute missing data under a MAR model, check the imputation, pool treatment-effect estimates, and explore an MNAR sensitivity analysis for log medical cost. | [Open the task](Chapter10/Practicals/chapter10_homogeneous_treatment_effect_task.html) | [Open the solution](Chapter10/Practicals/chapter10_homogeneous_treatment_effect_solution.html) |
+| Practical | Topic | Focus | Learner task | Worked solution |
+|---|---|---|---|---|
+| 1 | Exploration | Understand the study variables, inspect missingness, and prepare for the analysis. | [Task](Chapter10/Practicals/chapter10_exploration_task.html) | [Solution](Chapter10/Practicals/chapter10_exploration_solution.html) |
+| 2 | Multiple imputation | Impute missing data under a MAR model, check the imputation, pool treatment-effect estimates, and explore an MNAR sensitivity analysis for log medical cost. | [Task](Chapter10/Practicals/chapter10_homogeneous_treatment_effect_task.html) | [Solution](Chapter10/Practicals/chapter10_homogeneous_treatment_effect_solution.html) |
 
 ## Chapter 14: Dealing with irregular and informative visits
 
 These five practicals use simulated longitudinal EDSS data to study irregular visits and treatment-effect estimation for DMF versus TERI.
 
-| Practical | Focus | Task | Worked solution |
-|---|---|---|---|
-| 1. Causal structures | Read the data-generating DAGs. | [Open the task](Chapter_14/chapter14_practical1_task.html) | [Open the solution](Chapter_14/chapter14_practical1_solution.html) |
-| 2. Data exploration | Explore the longitudinal cohort and visit patterns. | [Open the task](Chapter_14/chapter14_practical2_task.html) | [Open the solution](Chapter_14/chapter14_practical2_solution.html) |
-| 3. Complete-case analysis | Estimate the treatment effect using observed complete cases. | [Open the task](Chapter_14/chapter14_practical3_task.html) | [Open the solution](Chapter_14/chapter14_practical3_solution.html) |
-| 4. Multiple imputation | Impute unobserved longitudinal EDSS measurements. | [Open the task](Chapter_14/chapter14_practical4_task.html) | [Open the solution](Chapter_14/chapter14_practical4_solution.html) |
-| 5. Doubly weighted analysis and comparison | Account for treatment and visit processes, then compare methods. | [Open the task](Chapter_14/chapter14_practical5_task.html) | [Open the solution](Chapter_14/chapter14_practical5_solution.html) |
+| Practical | Topic | Focus | Learner task | Worked solution |
+|---|---|---|---|---|
+| 1 | Causal structures | Read the data-generating DAGs. | [Task](Chapter_14/chapter14_practical1_task.html) | [Solution](Chapter_14/chapter14_practical1_solution.html) |
+| 2 | Data exploration | Explore the longitudinal cohort and visit patterns. | [Task](Chapter_14/chapter14_practical2_task.html) | [Solution](Chapter_14/chapter14_practical2_solution.html) |
+| 3 | Complete-case analysis | Estimate the treatment effect using observed complete cases. | [Task](Chapter_14/chapter14_practical3_task.html) | [Solution](Chapter_14/chapter14_practical3_solution.html) |
+| 4 | Multiple imputation | Impute unobserved longitudinal EDSS measurements. | [Task](Chapter_14/chapter14_practical4_task.html) | [Solution](Chapter_14/chapter14_practical4_solution.html) |
+| 5 | Doubly weighted analysis and comparison | Account for treatment and visit processes, then compare methods. | [Task](Chapter_14/chapter14_practical5_task.html) | [Solution](Chapter_14/chapter14_practical5_solution.html) |
 
 [Open the Chapter 14 practicals index](Chapter_14/index.html) for learning objectives and dataset details.
 

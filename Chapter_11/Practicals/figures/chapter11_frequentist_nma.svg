@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+  <title id="title">How network meta-analysis combines evidence</title>
+  <desc id="desc">Direct randomized comparisons A versus B and B versus C support an indirect A versus C comparison through B. The lower panel shows the connected network analyzed jointly by one network meta-analysis.</desc>
+  <defs>
+    <style>
+      .bg{fill:#f6f4f0}.panel{fill:#fff;stroke:#d9d4ca;stroke-width:2}.direct-panel{fill:#edf4f8}.nma-panel{fill:#f3f9e9}.title{font:700 26px system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:#26476b}.section{font:700 16px system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:#26476b;letter-spacing:.4px}.sub{font:600 19px system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:#26476b}.copy{font:400 16px system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:#586779}.small{font:400 14px system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:#586779}.node{fill:#f3f9e9;stroke:#80c42b;stroke-width:3}.nma-node{fill:#fff0bb;stroke:#e4ad27;stroke-width:3}.nodeText{font:700 20px system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:#26476b;text-anchor:middle;dominant-baseline:middle}.direct{stroke:#26476b;stroke-width:5}.indirect{stroke:#80c42b;stroke-width:4;stroke-dasharray:12 9}.arrow{stroke:#536779;stroke-width:3;fill:none;marker-end:url(#arrow)}.pill{fill:#fff;stroke:#d9d4ca;stroke-width:1.5}
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="#536779"/></marker>
+  </defs>
+  <rect class="bg" width="1200" height="760"/>
+  <rect class="panel" x="24" y="22" width="1152" height="716" rx="18"/>
+  <text class="title" x="58" y="66">Network meta-analysis combines the network evidence</text>
+
+  <rect class="direct-panel" x="54" y="94" width="1092" height="270" rx="15"/>
+  <text class="section" x="82" y="130">DIRECT AND INDIRECT EVIDENCE</text>
+  <text class="copy" x="82" y="158">Solid lines show randomized comparisons; the dashed line shows a comparison inferred through B.</text>
+  <circle class="node" cx="300" cy="248" r="46"/><text class="nodeText" x="300" y="248">A</text>
+  <circle class="node" cx="600" cy="248" r="46"/><text class="nodeText" x="600" y="248">B</text>
+  <circle class="node" cx="900" cy="248" r="46"/><text class="nodeText" x="900" y="248">C</text>
+  <line class="direct" x1="348" y1="248" x2="552" y2="248"/>
+  <line class="direct" x1="648" y1="248" x2="852" y2="248"/>
+  <line class="indirect" x1="347" y1="286" x2="853" y2="286"/>
+  <rect class="pill" x="407" y="190" width="86" height="31" rx="10"/><text class="small" x="450" y="211" text-anchor="middle">Direct A–B</text>
+  <rect class="pill" x="707" y="190" width="86" height="31" rx="10"/><text class="small" x="750" y="211" text-anchor="middle">Direct B–C</text>
+  <text class="small" x="600" y="322" text-anchor="middle">Indirect A–C through shared comparator B</text>
+
+  <path class="arrow" d="M600 378 L600 421"/>
+  <rect class="nma-panel" x="54" y="433" width="1092" height="275" rx="15"/>
+  <text class="section" x="82" y="470">ONE JOINT NETWORK MODEL</text>
+  <text class="copy" x="82" y="498">The model estimates relative effects across the connected network using direct and indirect evidence.</text>
+
+  <line class="direct" x1="316" y1="615" x2="551" y2="558"/>
+  <line class="direct" x1="649" y1="558" x2="884" y2="615"/>
+  <line class="indirect" x1="357" y1="636" x2="843" y2="636"/>
+  <circle class="nma-node" cx="300" cy="620" r="43"/><text class="nodeText" x="300" y="620">A</text>
+  <circle class="nma-node" cx="600" cy="548" r="43"/><text class="nodeText" x="600" y="548">B</text>
+  <circle class="nma-node" cx="900" cy="620" r="43"/><text class="nodeText" x="900" y="620">C</text>
+  <text class="small" x="600" y="680" text-anchor="middle">Common-effect: one true effect per comparison · Random-effects: effects vary, with shared τ²</text>
+</svg>

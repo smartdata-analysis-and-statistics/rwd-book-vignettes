@@ -1,0 +1,83 @@
+---
+title: "Inspecting the COPD evidence"
+subtitle: "Practical 1 — Data readiness and synthesis question"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+Start by inspecting the COPD trial-arm data. You will check its structure and event counts, identify the studies and treatments, and formulate the question addressed by the later syntheses.
+
+**Related reading:** [Book Chapter 11, sections 11.3.1–11.3.4](https://doi.org/10.1201/9781003300809-11) Define the research question, study selection and appraisal, feasibility, and method choice.
+
+## Dataset and source paper
+
+`data/baker2009_copd.csv` contains aggregate arm-level results from 39 randomized trials (94 treatment-arm rows). Each row reports the study, publication year, treatment, number of participants with one or more COPD exacerbations (`exac`), and total participants (`total`). The network compares placebo with five medicines (fluticasone, budesonide, salmeterol, formoterol, and tiotropium) and two combination treatments. It is not individual patient data.
+
+The dataset is distributed with the R package `netmeta` as `Baker2009` and is associated with Baker, Baker, and Coleman (2009), [“Pharmacologic Treatments for Chronic Obstructive Pulmonary Disease: A Mixed-Treatment Comparison Meta-analysis”](https://doi.org/10.1592/phco.29.8.891), *Pharmacotherapy*, 29(8), 891–905.
+
+## Learning objectives
+
+- Describe the study-arm dataset and identify its unit of observation.
+- Check coding, missingness, event counts, and treatment labels.
+- Formulate a focused synthesis question and identify limits of the available data.
+
+## Practical contents
+
+Load Baker2009, examine the study arms, summarize events, and identify which treatments and comparisons are represented.
+
+### Task 1: Load and inspect the data
+
+Report the number of rows and columns, variable names and types, missing values, and number of unique studies and treatments.
+
+```{r}
+#| eval: false
+d <- read.csv("data/baker2009_copd.csv")
+str(d)
+dim(d)
+colSums(is.na(d))
+c(studies = length(unique(d$id)), treatments = length(unique(d$treatment)))
+```
+
+### Task 2: Check event counts and arm sizes
+
+Confirm that event counts do not exceed arm sizes. Summarize the range of sample sizes and event proportions.
+
+```{r}
+#| eval: false
+stopifnot(all(d$exac >= 0), all(d$total > 0), all(d$exac <= d$total))
+summary(d$total)
+summary(d$exac / d$total)
+aggregate(cbind(exac, total) ~ treatment, data = d, FUN = sum)
+```
+
+### Task 3: Define the synthesis question
+
+Use the dataset and the linked COPD example to complete each PICOS element, following the research-question framework described by [Hosseini et al. (2024)](https://doi.org/10.1016/j.glmedi.2023.100046). For the comparison, identify placebo as the common comparator used to connect treatments in the network. Then write the analysis question in one sentence and name at least two factors that could make studies difficult to combine.
+
+- **P (Population):**
+- **I (Interventions):**
+- **C (Comparator):**
+- **O (Outcome):**
+- **S (Study design):**
+- **Analysis question:**
+- **Potential sources of between-study differences:**
+
+```{r}
+#| eval: false
+table(d$treatment)
+table(d$id) |> summary()
+```
+
+## Questions for discussion
+
+- What is the unit of observation in this file, and why does that matter when counting studies?
+- Why are event proportions by treatment not sufficient to conclude which treatment is best?
+- What important clinical or design information is not present in the six columns?

@@ -1,0 +1,114 @@
+---
+title: "Inspecting the COPD evidence"
+subtitle: "Practical 1 — Data readiness and synthesis question — Worked solution"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: false
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+Start by inspecting the COPD trial-arm data. You will check its structure and event counts, identify the studies and treatments, and formulate the question addressed by the later syntheses.
+
+**Related reading:** [Book Chapter 11, sections 11.3.1–11.3.4](https://doi.org/10.1201/9781003300809-11) Define the research question, study selection and appraisal, feasibility, and method choice.
+
+## Dataset and source paper
+
+`data/baker2009_copd.csv` contains aggregate arm-level results from 39 randomized trials (94 treatment-arm rows). Each row reports the study, publication year, treatment, number of participants with one or more COPD exacerbations (`exac`), and total participants (`total`). The network compares placebo with five medicines (fluticasone, budesonide, salmeterol, formoterol, and tiotropium) and two combination treatments. It is not individual patient data.
+
+The dataset is distributed with the R package `netmeta` as `Baker2009` and is associated with Baker, Baker, and Coleman (2009), [“Pharmacologic Treatments for Chronic Obstructive Pulmonary Disease: A Mixed-Treatment Comparison Meta-analysis”](https://doi.org/10.1592/phco.29.8.891), *Pharmacotherapy*, 29(8), 891–905.
+
+## Learning objectives
+
+- Describe the study-arm dataset and identify its unit of observation.
+- Check coding, missingness, event counts, and treatment labels.
+- Formulate a focused synthesis question and identify limits of the available data.
+
+## Practical contents
+
+Load Baker2009, examine the study arms, summarize events, and identify which treatments and comparisons are represented.
+
+### Task 1: Load and inspect the data
+
+Report the number of rows and columns, variable names and types, missing values, and number of unique studies and treatments.
+
+```{r}
+#| eval: true
+d <- read.csv("data/baker2009_copd.csv")
+str(d)
+dim(d)
+colSums(is.na(d))
+c(studies = length(unique(d$id)), treatments = length(unique(d$treatment)))
+```
+
+::: {.callout-tip}
+**Comment.** The file contains 94 treatment-arm rows, six variables, 39 study IDs, and eight treatment labels. Each row is one arm, not one participant or one study. There are no missing values in the included columns.
+:::
+
+### Task 2: Check event counts and arm sizes
+
+Confirm that event counts do not exceed arm sizes. Summarize the range of sample sizes and event proportions.
+
+```{r}
+#| eval: true
+stopifnot(all(d$exac >= 0), all(d$total > 0), all(d$exac <= d$total))
+summary(d$total)
+summary(d$exac / d$total)
+aggregate(cbind(exac, total) ~ treatment, data = d, FUN = sum)
+```
+
+::: {.callout-tip}
+**Comment.** The checks confirm valid counts for the supplied data. Event proportions vary by arm, but these are unadjusted summaries and should not be interpreted as comparative treatment effects.
+:::
+
+### Task 3: Define the synthesis question
+
+Use the dataset and the linked COPD example to complete each PICOS element, following the research-question framework described by [Hosseini et al. (2024)](https://doi.org/10.1016/j.glmedi.2023.100046). For the comparison, identify placebo as the common comparator used to connect treatments in the network. Then write the analysis question in one sentence and name at least two factors that could make studies difficult to combine.
+
+```{r}
+#| eval: true
+table(d$treatment)
+table(d$id) |> summary()
+```
+
+::: {.callout-tip}
+**Comment.** The table confirms that multiple pharmacologic treatments and study IDs are represented. Use study IDs to count trials, and consult the source reports for eligibility and clinical details not stored in the arm-level data.
+:::
+
+::: {.callout-tip}
+**P (Population):** People with COPD enrolled in the randomized trials included in the systematic review. Specific eligibility criteria and baseline severity should be checked in the original reports.
+
+**I (Interventions):** Pharmacologic treatments: fluticasone, budesonide, salmeterol, formoterol, tiotropium, fluticasone plus salmeterol, and budesonide plus formoterol.
+
+**C (Comparator):** Placebo as the shared reference treatment; the network also estimates comparisons among active treatments using direct and indirect evidence.
+
+**O (Outcome):** One or more COPD exacerbations (binary outcome: yes/no); the example uses the odds ratio as the effect measure.
+
+**S (Study design):** Randomized controlled trials included in the systematic review.
+
+**Analysis question:** Among people with COPD in the included randomized trials, how do the pharmacologic treatments compare with placebo and with one another in the odds of experiencing one or more exacerbations?
+
+**Potential sources of between-study differences:** COPD severity and prior exacerbation history, duration of follow-up, outcome definition or ascertainment, and trial design. These characteristics are not all available in the arm-level dataset and should be checked in the source reports.
+:::
+
+## Questions for discussion and answers
+
+::: {.callout-tip}
+**What is the unit of observation in this file, and why does that matter when counting studies?**
+
+**Reply.** Each row represents one randomized treatment arm. Rows must be grouped by the study identifier to identify trials; treating each arm as a separate study would miscount the evidence.
+
+**Why are event proportions by treatment not sufficient to conclude which treatment is best?**
+
+**Reply.** Arm-level proportions do not account for randomization within trials, comparator groups, precision, or between-study variation. Comparative estimates should be formed within trials and then synthesized.
+
+**What important clinical or design information is not present in the six columns?**
+
+**Reply.** The file does not include detailed patient characteristics, follow-up definitions, risk-of-bias judgments, or all protocol information. These should be checked in the original reports before drawing clinical conclusions.
+
+:::

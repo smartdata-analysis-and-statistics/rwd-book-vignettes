@@ -15,6 +15,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 PS methods can reduce confounding by measured baseline covariates, but they do not address unmeasured confounding. This practical focuses on PS matching.
 
 The PS is the probability of receiving DMF rather than TERI given measured covariates. Matching pairs patients from different treatment groups with similar scores.

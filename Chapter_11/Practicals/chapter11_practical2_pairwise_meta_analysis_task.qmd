@@ -13,6 +13,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 In Practical 1, you checked the trial-arm data and defined the synthesis question. In this practical, you will derive study-level effects for salmeterol versus placebo, pool the direct comparisons, and interpret the results for one or more COPD exacerbations.
 
 **Related reading:** [Book Chapter 11, sections 11.4.1–11.4.2.2](https://doi.org/10.1201/9781003300809-11) Cover fixed-effect and random-effects pooling, heterogeneity, and interpretation of summary estimates.

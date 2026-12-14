@@ -13,6 +13,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 Fit treatment-specific outcome models, predict `psi0` and `psi1` for everyone, and inspect calibration and score support. **Related reading:** Chapter 9 sections 9.2 and 9.3.1–9.3.3, with assumptions in 9.3.2. Section 9.3.3 focuses on estimating the reference-treatment score; the second score and calibration checks extend the practical to ATE methods and model diagnostics.
 
 ## Learning objectives

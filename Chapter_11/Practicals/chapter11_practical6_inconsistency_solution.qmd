@@ -13,6 +13,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 Practicals 5 and 6 estimated and ranked the COPD treatment effects. Here, we assess the supporting evidence: compare direct and indirect estimates when both exist, inspect contrasts that sparse data leave unavailable, and practise reporting results cautiously.
 
 **Related reading:** [Book Chapter 11, sections 11.7.2–11.7.4.2](https://doi.org/10.1201/9781003300809-11) Discuss imprecision, indirectness, heterogeneity, and local and global assessment of incoherence.

@@ -15,6 +15,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 This practical compares three ways to use propensity scores to form inverse-probability-of-treatment weights (IPTW) targeting DMF-treated patients (ATT). Weighted logistic models estimate the DMF-versus-TERI association within each previous-efficacy group.
 
 # Learning objectives

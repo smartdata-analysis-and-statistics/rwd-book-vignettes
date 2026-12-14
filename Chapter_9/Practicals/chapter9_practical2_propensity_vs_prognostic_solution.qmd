@@ -13,6 +13,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 This practical uses the same synthetic cohort as Practicals 1 and 3–5. Both fitted scores show empirical overlap, so these diagnostics do not rule out either approach; they cannot verify positivity for every covariate profile. **Related reading:** Chapter 9 sections 9.1 (propensity-score assumptions), 9.2 (prognostic-score definition), and 9.3.2 (prognostic-score assumptions).
 
 ## Learning objectives

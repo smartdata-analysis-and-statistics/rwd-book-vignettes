@@ -13,6 +13,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 The previous practical used a frequentist NMA to estimate and evaluate treatment effects. Here, use the COPD trial data reported by [Baker et al. (2009)](https://doi.org/10.1592/phco.29.8.891) to fit Bayesian fixed-effect and random-effects models using methods described in [Chapter 11 (Debray et al., 2026)](https://doi.org/10.1201/9781003300809-11), then compare estimates and explore treatment rankings.
 
 **Related reading:** [Book Chapter 11, sections 11.5.4.1, 11.6.1–11.6.2, and 11.7.2](https://doi.org/10.1201/9781003300809-11) Provide background on NMA models, ranking summaries, and imprecision.

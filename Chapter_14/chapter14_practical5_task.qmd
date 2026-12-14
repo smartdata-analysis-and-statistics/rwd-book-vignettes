@@ -14,6 +14,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 ::: {.callout-note title="How to use this practical"}
 Complete the month-60 analysis before opening the [worked solution](chapter14_practical5_solution.qmd).
 :::

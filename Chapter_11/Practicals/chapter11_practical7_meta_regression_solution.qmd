@@ -13,6 +13,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 Practical 2 pooled results from trials comparing salmeterol with placebo. Here, we ask whether those study estimates vary with publication year. Because year is measured for each trial, this is a study-level association and cannot show that individual patients' treatment effects change over time.
 
 **Related reading:** [Book Chapter 11, sections 11.4.3 and 11.7.4.1](https://doi.org/10.1201/9781003300809-11) Introduce meta-regression and the assessment of between-study heterogeneity.

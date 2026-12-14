@@ -1,0 +1,41 @@
+<div id="chapter11-book-cover" hidden>
+  <a href="https://www.routledge.com/Comparative-Effectiveness-and-Personalized-Medicine-Research-Using-Real-World-Data/Debray-Nguyen-Platt/p/book/9781032292748" aria-label="View the book at Routledge">
+    <img src="https://discourse.datamethods.org/uploads/default/optimized/2X/a/a5b6823831941694f243c88308c34694eb9f1b0f_2_702x1000.jpeg" alt="Cover of Comparative Effectiveness and Personalized Medicine Research Using Real-World Data">
+  </a>
+</div>
+
+<style>
+  #quarto-margin-sidebar > #chapter11-book-cover {
+    width: min(68%, 11.5rem);
+    margin: 1.25rem 0 1rem;
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
+  }
+
+  #quarto-margin-sidebar > #chapter11-book-cover img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+</style>
+
+<script>
+  (() => {
+    const placeBookCover = () => {
+      const cover = document.getElementById("chapter11-book-cover");
+      const toc = document.querySelector("#quarto-margin-sidebar #TOC");
+
+      if (cover && toc) {
+        toc.insertAdjacentElement("afterend", cover);
+        cover.hidden = false;
+      }
+    };
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", placeBookCover, { once: true });
+    } else {
+      placeBookCover();
+    }
+  })();
+</script>

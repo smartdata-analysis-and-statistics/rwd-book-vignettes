@@ -14,6 +14,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 ::: {.callout-note title="How to use this practical"}
 Complete the tasks and discussion questions before opening the [worked solution](chapter14_practical2_solution.qmd). Use the supplied observed dataset in `data/chapter14_observed_data.rds`.
 :::

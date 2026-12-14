@@ -15,6 +15,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 ::: {.callout-note title="How to use this practical"}
 Complete the tasks and discussion questions before opening the [worked solution](chapter8_practical2_solution.qmd). This practical uses the same simulated cohort introduced in [Practical 1](chapter8_practical1_task.qmd).
 :::

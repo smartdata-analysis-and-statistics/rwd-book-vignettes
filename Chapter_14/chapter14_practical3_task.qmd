@@ -14,6 +14,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 ::: {.callout-note title="How to use this practical"}
 Work through both analyses before opening the [worked solution](chapter14_practical3_solution.qmd). The complete-outcome file is provided here only to define a reference estimate in this simulated example. In an applied study, outcomes missing because of missed visits would not be available.
 :::

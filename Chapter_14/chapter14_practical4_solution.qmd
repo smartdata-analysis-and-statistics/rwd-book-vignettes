@@ -14,6 +14,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 Following the multilevel imputation approach described by [Debray et al. (2023)](https://doi.org/10.1177/09622802231172032), MLMI imputes missing EDSS using the repeated measurements while accounting for patient and center clustering and within-patient dependence. We estimate the month-60 treatment effect in each imputed dataset and pool estimates with Rubin’s rules. Treatment weights adjust for measured baseline confounding.
 
 The imputation model includes time, treatment-by-time, age-by-time, age, sex, and baseline EDSS. The marginal outcome model includes treatment alone. Visits are MAR by construction in this dataset; performance under MNAR scenarios in Debray et al. does not guarantee validity under every MNAR mechanism.

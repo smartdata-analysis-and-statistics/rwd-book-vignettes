@@ -13,6 +13,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 This is a data-exploration warm-up before score estimation. Chapter 9 sections 9.1–9.2 introduce prognostic scores and their role; the descriptive checks here prepare the data but are not a specific method from those sections.
 
 ## Learning objectives

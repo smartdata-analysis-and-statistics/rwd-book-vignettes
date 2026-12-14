@@ -13,6 +13,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 Start by inspecting the COPD trial-arm data. You will check its structure and event counts, identify the studies and treatments, and formulate the question addressed by the later syntheses.
 
 **Related reading:** [Book Chapter 11, sections 11.3.1–11.3.4](https://doi.org/10.1201/9781003300809-11) Define the research question, study selection and appraisal, feasibility, and method choice.

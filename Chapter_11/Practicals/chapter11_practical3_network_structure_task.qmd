@@ -13,6 +13,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 Practical 2 pooled direct salmeterol–placebo comparisons. Here, use the same COPD dataset to map the treatment network and estimate one additional comparison indirectly with the Bucher method.
 
 **Related reading:** [Book Chapter 11, sections 11.5.1–11.5.3](https://doi.org/10.1201/9781003300809-11) Cover network visualization, exchangeability, and the Bucher indirect comparison.

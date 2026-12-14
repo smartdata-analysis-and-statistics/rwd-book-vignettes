@@ -15,6 +15,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 Propensity-score (PS) methods can reduce confounding by measured baseline covariates. They include matching, weighting, stratification, and covariate adjustment, but do not address unmeasured confounding. This practical focuses on matching.
 
 The PS is the estimated probability of receiving DMF rather than TERI given measured covariates. Matching pairs patients in different treatment groups who have similar PS values.

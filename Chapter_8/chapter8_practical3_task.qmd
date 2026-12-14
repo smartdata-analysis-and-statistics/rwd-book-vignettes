@@ -15,6 +15,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 In Practicals 3–7, we focus on approaches for estimating whether the DMF-versus-TERI effect differs between previous-efficacy groups. Practical 3 focuses on covariate adjustment. One approach is to fit a regression model with an interaction term between treatment and the effect modifier while adjusting for confounders; another is to fit adjusted models separately within each modifier group and standardize the predicted outcomes. Here, we use a logistic regression model with a treatment-by-efficacy interaction, adjust for gender, prior relapse count, and age, and report the subgroup-specific treatment ORs.
 
 **Outcome definition:** `y = 1` means the patient had at least one relapse during the first year after treatment administration; `y = 0` means no relapse occurred in that year.

@@ -13,6 +13,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 Estimate treatment effects using prognostic scores. **Related reading:** Chapter 9 sections 9.2 and 9.3.4. Section 9.3.4 develops direct substitution and score conditioning for the ATT; this practical extends the procedures to an ATE using both treatment-specific scores. The analytic confidence-interval calculations are implementation details added for practice.
 
 ## Learning objectives

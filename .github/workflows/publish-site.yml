@@ -78,6 +78,26 @@ jobs:
       - name: Render complete Quarto website
         run: quarto render .
 
+      - name: Render Chapter 8 practicals site
+        run: quarto render Chapter_8
+
+      - name: Add Chapter 8 practicals to the website
+        shell: pwsh
+        run: |
+          $destination = "_site/Chapter_8"
+          New-Item -ItemType Directory -Force -Path $destination | Out-Null
+          Copy-Item -Path "Chapter_8/_site/*" -Destination $destination -Recurse -Force
+
+      - name: Render Chapter 10 practicals site
+        run: quarto render Chapter10/Practicals
+
+      - name: Add Chapter 10 practicals to the website
+        shell: pwsh
+        run: |
+          $destination = "_site/Chapter10/Practicals"
+          New-Item -ItemType Directory -Force -Path $destination | Out-Null
+          Copy-Item -Path "Chapter10/Practicals/_site/*" -Destination $destination -Recurse -Force
+
       - name: Render Chapter 9 practicals site
         run: quarto render Chapter_9/Practicals
 
@@ -97,6 +117,16 @@ jobs:
           $destination = "_site/Chapter_11/Practicals"
           New-Item -ItemType Directory -Force -Path $destination | Out-Null
           Copy-Item -Path "Chapter_11/Practicals/_site/*" -Destination $destination -Recurse -Force
+
+      - name: Render Chapter 14 practicals site
+        run: quarto render Chapter_14
+
+      - name: Add Chapter 14 practicals to the website
+        shell: pwsh
+        run: |
+          $destination = "_site/Chapter_14"
+          New-Item -ItemType Directory -Force -Path $destination | Out-Null
+          Copy-Item -Path "Chapter_14/_site/*" -Destination $destination -Recurse -Force
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

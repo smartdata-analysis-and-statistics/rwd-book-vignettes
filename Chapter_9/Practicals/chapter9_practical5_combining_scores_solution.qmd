@@ -13,6 +13,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 This practical estimates ATT and ATE using double-score matching and augmented inverse-probability weighting (AIPW). **Related reading:** Chapter 9 sections 9.4.3 (double-score matching) and 9.4.1.2 (AIPW). The method descriptions below give the section references specific to each procedure.
 
 **Dataset and overlap:** This practical uses the same `chapter9_synthetic_data.rds` as the earlier practicals. Practical 2 shows that both scores overlap in this cohort. We focus on the prognostic score because it models relapse risk under TERI and includes additional outcome predictors; this is a choice for the teaching analysis, not evidence that the propensity score is invalid. AIPW and matching on both scores still use the propensity score and require adequate support. The setup checks the fitted-score ranges; overlap does not prove all causal assumptions.

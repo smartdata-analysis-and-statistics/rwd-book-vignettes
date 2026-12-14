@@ -15,6 +15,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 Propensity-score stratification groups patients with similar estimated probabilities of treatment. This practical uses marginal mean weighting through stratification (MMWS): subclass weights create a weighted comparison that targets the ATT, the patients who received DMF.
 
 # Learning objectives

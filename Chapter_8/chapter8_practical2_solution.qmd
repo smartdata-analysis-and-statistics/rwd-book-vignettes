@@ -15,6 +15,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 ::: {.callout-note title="How to use this solution"}
 This solution follows the [student task](chapter8_practical2_task.qmd). Try the tasks before reading the suggested answers.
 :::

@@ -13,6 +13,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 Practical 5 estimated treatment effects with a frequentist NMA. Here, use the same data and model to summarize the hierarchy with P-scores, then compare the ranking with effect estimates and confidence intervals. The model is refitted so this practical can run on its own.
 
 **Related reading:** [Book Chapter 11, sections 11.6.1–11.6.2](https://doi.org/10.1201/9781003300809-11) Explain rankograms, SUCRA, and P-scores.

@@ -14,6 +14,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 ::: {.callout-note title="How to use this solution"}
 This solution follows the [learner task](chapter14_practical2_task.qmd) and interprets the observed summaries descriptively.
 :::

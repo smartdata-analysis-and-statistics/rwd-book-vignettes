@@ -15,6 +15,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 Section 8.6.5 presents propensity-score covariate adjustment as an option for relatively small samples. This practical compares a continuous score with score categories.
 
 # Learning objectives

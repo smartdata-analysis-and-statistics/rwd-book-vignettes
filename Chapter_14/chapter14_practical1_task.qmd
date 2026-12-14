@@ -14,6 +14,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 ::: {.callout-note title="How to use this practical"}
 First learn the concepts from the generic diagrams below. Then use the data-generating DAG to locate each structure and draw a smaller DAG with the variables used in this simulation. The generic diagrams are not specific to DMF, TERI, or EDSS.
 :::

@@ -15,6 +15,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 This practical compares three propensity-score weighting approaches targeting DMF-treated patients (ATT). Weighted logistic models estimate the DMF-versus-TERI odds ratio within each previous-efficacy group. The propensity-score models use gender and prior relapse count; outcome models also adjust for age, which predicts previous efficacy and relapse.
 
 # Learning objectives

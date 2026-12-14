@@ -14,6 +14,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 This solution follows the [learner task](chapter14_practical5_task.qmd). Practical 4 used multiple imputation to handle missing EDSS; here, we apply the alternative doubly weighted approach of [Coulombe et al. (2021)](https://doi.org/10.1111/biom.13285). IPTW addresses measured treatment confounding, and IIVW reweights observed EDSS by the inverse fitted probability of observation. A treatment-only weighted regression estimates the marginal DMF-minus-TERI contrast at month 60. The estimator combines two weights and is not doubly robust.
 
 ## Learning objectives

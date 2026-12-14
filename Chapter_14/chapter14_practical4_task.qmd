@@ -14,6 +14,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 Following the multilevel imputation approach described by [Debray et al. (2023)](https://doi.org/10.1177/09622802231172032), this practical uses multilevel multiple imputation (MLMI) to fill in missing EDSS while accounting for repeated visits and patient and center clustering. Estimate the treatment effect in each imputed dataset, then pool the estimates using Rubin’s rules.
 
 ## Learning objectives

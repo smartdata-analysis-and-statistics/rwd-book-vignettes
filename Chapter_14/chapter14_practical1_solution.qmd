@@ -14,6 +14,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 ::: {.callout-note title="How to use this solution"}
 This solution follows the [Practical 1 task](chapter14_practical1_task.qmd). The generic diagrams introduce the concepts; the final section maps them to the simulated DMF/TERI and EDSS example.
 :::

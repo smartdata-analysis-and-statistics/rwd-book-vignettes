@@ -14,6 +14,9 @@ execute:
   message: false
 ---
 
+{{< include _book_cover.qmd >}}
+
+
 This solution follows the [learner task](chapter14_practical3_task.qmd). It uses the fully observed month-60 outcomes in the provided simulated reference file, then repeats the analysis among patients with observed month-60 EDSS.
 
 This practical starts the treatment-effect analyses. The month-60 effect is first estimated using the complete simulated dataset as a reference, then the IPTW analysis is repeated among patients with observed month-60 EDSS (complete-case analysis). Later practicals introduce methods for addressing missing outcomes.

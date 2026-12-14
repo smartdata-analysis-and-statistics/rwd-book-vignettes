@@ -103,20 +103,35 @@ bad[, intersect(c("studlab", "treat1", "treat2", "TE", "seTE"), names(bad))]
 d[d$id %in% bad$studlab, ]
 ```
 
-**Task 3:** Interpret one network estimate. Using the output below and your checks from Tasks 1–2, write two or three sentences stating the outcome, model, estimated effect, uncertainty, and one important limitation.
+**Task 3:** Start with the less-supported active-treatment comparison, Formoterol versus Tiotropium. Use `netsplit()` to report the direct and indirect ORs with 95% CIs, the number of direct studies (`k`), the direct-evidence proportion, and the p-value comparing the estimates. Which treatment is favored by each estimate, and how certain is that conclusion?
 
 ```{r}
 #| eval: false
-log_or <- nma$TE.random["Fluticasone", "Placebo"]
-se_log_or <- nma$seTE.random["Fluticasone", "Placebo"]
-z <- qnorm(0.975)
-
-data.frame(
-  comparison = "Fluticasone vs Placebo",
-  OR = round(exp(log_or), 2),
-  lower_95 = round(exp(log_or - z * se_log_or), 2),
-  upper_95 = round(exp(log_or + z * se_log_or), 2)
+pair_names <- c("Formoterol:Tiotropium",
+                "Fluticasone+Salmeterol:Salmeterol")
+idx <- match(pair_names, split$comparison)
+pair_strength <- data.frame(
+  comparison = split$comparison[idx],
+  k = split$k[idx],
+  direct_share = split$prop.random[idx],
+  direct_OR = exp(split$direct.random$TE[idx]),
+  direct_low = exp(split$direct.random$lower[idx]),
+  direct_high = exp(split$direct.random$upper[idx]),
+  indirect_OR = exp(split$indirect.random$TE[idx]),
+  indirect_low = exp(split$indirect.random$lower[idx]),
+  indirect_high = exp(split$indirect.random$upper[idx]),
+  direct_indirect_ratio = exp(split$compare.random$TE[idx]),
+  p_value = split$compare.random$p[idx]
 )
+pair_strength[-1] <- lapply(pair_strength[-1], round, digits = 2)
+pair_strength[1, ]
+```
+
+**Task 4:** Now interpret Fluticasone+Salmeterol versus Salmeterol. Report the same evidence summaries, then compare the amount and consistency of evidence with Formoterol versus Tiotropium. Can you conclude that the combination treatment is more effective?
+
+```{r}
+#| eval: false
+pair_strength[2, ]
 ```
 
 ## Questions for discussion

@@ -16,7 +16,7 @@ The source file is [`data/baker2009_copd.csv`](data/baker2009_copd.csv), an arm-
 | 4 | Network structure and Bucher method | Map direct comparisons, calculate a placebo-anchored indirect estimate, and discuss transitivity. | [Task](chapter11_practical3_network_structure_task.qmd) | [Solution](chapter11_practical3_network_structure_solution.qmd) |
 | 5 | Network meta-analysis | Estimate relative effects across the treatment network. | [Task](chapter11_practical4_frequentist_nma_task.qmd) | [Solution](chapter11_practical4_frequentist_nma_solution.qmd) |
 | 6 | Treatment ranking | Calculate P-scores and interpret rankings with effect estimates and uncertainty. | [Task](chapter11_practical5_treatment_ranking_task.qmd) | [Solution](chapter11_practical5_treatment_ranking_solution.qmd) |
-| 7 | Inconsistency and limitations | Compare direct and indirect evidence and discuss sparse or omitted data. | [Task](chapter11_practical6_inconsistency_task.qmd) | [Solution](chapter11_practical6_inconsistency_solution.qmd) |
+| 7 | Evidence strength in the network | Compare a sparse active-treatment contrast with a better-supported contrast using direct and indirect evidence. | [Task](chapter11_practical6_inconsistency_task.qmd) | [Solution](chapter11_practical6_inconsistency_solution.qmd) |
 | 8 | Bayesian NMA and rankings | Fit an arm-based consistency model; interpret posterior effects, rankograms, and SUCRA. | [Task](chapter11_practical8_bayesian_nma_task.qmd) | [Solution](chapter11_practical8_bayesian_nma_solution.qmd) |
 
 ## Software
@@ -24,10 +24,10 @@ The source file is [`data/baker2009_copd.csv`](data/baker2009_copd.csv), an arm-
 Install the packages used in the practicals with:
 
 ```r
-install.packages(c("meta", "netmeta", "metafor", "gemtc", "rjags"))
+install.packages(c("meta", "netmeta", "metafor", "multinma", "rstan"))
 ```
 
-The dataset is included as a CSV, so students do not need to load the `Baker2009` object from the `netmeta` package. The NMA and network plots use `netmeta`; the pairwise meta-analysis uses `meta`; the meta-regression uses `metafor`; and the Bayesian model uses `gemtc` with `rjags`. Install the JAGS software separately before running Practical 8; `rjags` connects R to JAGS.
+The dataset is included as a CSV, so students do not need to load the `Baker2009` object from the `netmeta` package. The NMA and network plots use `netmeta`; the pairwise meta-analysis uses `meta`; the meta-regression uses `metafor`; and Practical 8 uses `multinma` followed by a direct `rstan` model. No JAGS installation is needed.
 
 ## Interpretation note
 

@@ -1,6 +1,6 @@
 ---
 title: "Bayesian network meta-analysis and treatment rankings"
-subtitle: "Practical 8 — Posterior effects, rankograms, and SUCRA"
+subtitle: "Practical 8 — Fitting an NMA with multinma and rstan"
 format:
   html:
     toc: true
@@ -15,130 +15,220 @@ execute:
 
 {{< include _book_cover.qmd >}}
 
+Practical 5 fitted a frequentist NMA. Here, we use the same COPD trial data to fit a Bayesian random-effects NMA in two ways. First, `multinma` fits the model and produces treatment effects and ranks without requiring us to write Stan code. Then we specify the random-effects model directly in Stan and fit it with `rstan`. Using the same model in both parts makes it easier to see what the package automates and how the model is built.
 
-The previous practical used a frequentist NMA to estimate and evaluate treatment effects. Here, use the COPD trial data reported by [Baker et al. (2009)](https://doi.org/10.1592/phco.29.8.891) to fit Bayesian fixed-effect and random-effects models using methods described in [Chapter 11 (Debray et al., 2026)](https://doi.org/10.1201/9781003300809-11), then compare estimates and explore treatment rankings.
-
-**Related reading:** [Book Chapter 11, sections 11.5.4.1, 11.6.1–11.6.2, and 11.7.2](https://doi.org/10.1201/9781003300809-11) Provide background on NMA models, ranking summaries, and imprecision.
+**Related reading:** [Book Chapter 11, sections 11.5.4.1, 11.6.1–11.6.2, and 11.7.2](https://doi.org/10.1201/9781003300809-11) covers NMA models, treatment rankings, and imprecision. The [multinma documentation](https://dmphillippo.github.io/multinma/) describes its Stan-based interface; the [RStan documentation](https://mc-stan.org/rstan/) explains fitting models from R.
 
 ## Learning objectives
 
-- Explain the likelihood, prior, posterior, and consistency model used in Bayesian NMA.
-- Compare fixed-effect and random-effects posterior estimates and describe the role of the heterogeneity prior.
-- Interpret posterior relative effects and treatment rank probabilities.
-- Calculate and plot SUCRA and rankograms while recognizing their limitations.
+- Fit a random-effects Bayesian NMA with `multinma` using arm-level event data.
+- Interpret posterior odds ratios, credible intervals, heterogeneity, rank probabilities, and SUCRA.
+- Specify the random-effects NMA directly in Stan, including dependence between contrasts in multi-arm trials, and fit it using `rstan`.
+- Compare the package fit with the direct Stan fit and with the frequentist results from Practical 5.
 
-## Bayesian network meta-analysis
+## Part 1: Fit the NMA with `multinma`
 
-Bayesian NMA combines direct and indirect comparisons across a network. It combines the trial data with prior assumptions to estimate a **posterior distribution** for each treatment effect, representing uncertainty about that effect given the data and model.
+`multinma` is a high-level R interface for Bayesian network meta-analysis. For this practical, we supply the study arm, treatment, exacerbation count, and sample size. The package builds and fits the model in Stan behind the scenes. We do not write Stan code in Part 1.
 
-A **rank probability** is the model's estimated probability that a treatment occupies a particular position, such as first or second. **SUCRA** summarizes the rank probabilities into one value from 0 to 1; a higher value means a treatment tends to rank higher across the network. Neither measure tells us how large or clinically important the treatment differences are.
+We fit a **random-effects model**, which allows true relative treatment effects to vary across studies. The model uses a binomial likelihood with a logit link and estimates the between-study standard deviation, τ. We specify a half-normal prior for τ.
 
-## Fit the Bayesian model
-
-Use `gemtc` with JAGS; install JAGS separately, then install `gemtc` and `rjags`. Each fit uses four chains, with 5,000 iterations for the fixed-effect model and 50,000 for the random-effects model. Check convergence before interpreting results.
-
-**Task 1:** Fit and compare fixed-effect and random-effects models. Report the OR and 95% credible interval for fluticasone, tiotropium, and budesonide+formoterol versus placebo. Report τ and check convergence.
-
-In the output, `sd.d` is `gemtc`'s label for the between-study standard deviation, τ.
+**Task 1:** Use `multinma` to prepare the arm-level network and fit a random-effects model. Report the posterior median OR and 95% credible interval for fluticasone, tiotropium, and budesonide+formoterol versus placebo. Report the posterior for τ and check the convergence summaries.
 
 ```{r}
 #| eval: false
-# Step 1: Load gemtc and read the study arm data.
-library(gemtc)
+library(multinma)
 d <- read.csv("data/baker2009_copd.csv")
 
-# Step 2: Give each treatment a simple ID for gemtc, while keeping its display name.
-treatment_key <- data.frame(description = unique(d$treatment))
-treatment_key$id <- gsub("[^A-Za-z0-9_]", "_", treatment_key$description)
+# Build an arm-level network from event counts and sample sizes.
+network <- set_agd_arm(data = d, study = id, trt = treatment,
+                       r = exac, n = total, trt_ref = "Placebo")
 
-# Step 3: Put the data into gemtc's required arm-level format.
-# Each row is one treatment arm in one study.
-bdata <- data.frame(study = d$id,
-                    treatment = treatment_key$id[match(d$treatment, treatment_key$description)],
-                    responders = d$exac,
-                    sampleSize = d$total)
+# Fit a random-effects Bayesian NMA with a half-normal prior on tau.
+fit_random <- nma(network, trt_effects = "random",
+                  likelihood = "binomial", link = "logit",
+                  prior_intercept = normal(scale = 5),
+                  prior_trt = normal(scale = 2.5),
+                  prior_het = half_normal(scale = 1),
+                  chains = 4, iter = 2000, warmup = 1000,
+                  cores = 2, seed = 1108)
 
-# Step 4: Build the network from the arm-level data.
-network <- mtc.network(data.ab = bdata,
-                       treatments = treatment_key[c("id", "description")])
+# Show only three treatment-versus-placebo ORs, 95% credible intervals, and R-hat.
+selected_trt <- c("Fluticasone", "Tiotropium", "Budesonide+Formoterol")
+random_or <- relative_effects(fit_random, trt_ref = "Placebo")$summary
+show_cols <- c(".trtb", "50%", "2.5%", "97.5%", "Rhat")
+or_table <- random_or[match(selected_trt, random_or$.trtb), show_cols]
+or_table[, c("50%", "2.5%", "97.5%")] <-
+  exp(or_table[, c("50%", "2.5%", "97.5%")])
+names(or_table) <- c("Treatment", "Median OR", "Lower 95% CrI", "Upper 95% CrI", "Rhat")
+knitr::kable(or_table, digits = 2)
 
-# Step 5: Define and run the fixed-effect model.
-# This model assumes one shared true treatment effect across studies.
-model.fixed <- mtc.model(network, type = "consistency",
-                         likelihood = "binom", link = "logit",
-                         linearModel = "fixed", re.prior.sd = 2.5)
-fit.fixed <- mtc.run(model.fixed, n.adapt = 1000, n.iter = 5000)
-
-# Step 6: Define and run the random-effects model.
-# This model allows study effects to vary; the prior for tau is Uniform(0, 2).
-model.random <- mtc.model(network, type = "consistency",
-                          likelihood = "binom", link = "logit",
-                          linearModel = "random", re.prior.sd = 2.5,
-                          hy.prior = mtc.hy.prior("std.dev", "dunif", 0, 2))
-fit.random <- mtc.run(model.random, n.adapt = 1000, n.iter = 50000)
-
-# Step 7: Select three treatment-versus-placebo effects and the 95% credible limits.
-keep <- c("d.Placebo.Fluticasone", "d.Placebo.Tiotropium",
-          "d.Placebo.Budesonide_Formoterol")
-cols <- c("2.5%", "50%", "97.5%")
-
-# Step 8: Convert log-OR quantiles to ORs and display both model results.
-fixed_or <- exp(summary(relative.effect(fit.fixed, t1 = "Placebo"))$summaries$quantiles[keep, cols])
-random_or <- exp(summary(relative.effect(fit.random, t1 = "Placebo"))$summaries$quantiles[keep, cols])
-rownames(fixed_or) <- rownames(random_or) <- c("Fluticasone", "Tiotropium", "Budesonide + Formoterol")
-rbind(Fixed_effect = fixed_or, Random_effects = random_or)
-# Step 9: Summarize tau and check whether the MCMC chains converged.
-# gemtc labels the between-study standard deviation tau as sd.d.
-summary(fit.random)$summaries$quantiles["sd.d", cols]
-coda::gelman.diag(coda::as.mcmc.list(fit.random), multivariate = FALSE)
+# Extract and print a compact posterior summary for heterogeneity.
+tau_summary <- summary(fit_random, pars = "tau",
+                       probs = c(0.025, 0.5, 0.975))$summary
+tau_table <- as.data.frame(
+  tau_summary[, c("50%", "2.5%", "97.5%", "Rhat"), drop = FALSE]
+)
+tau_table$Parameter <- "Between-study SD (tau)"
+tau_table <- tau_table[, c("Parameter", "50%", "2.5%", "97.5%", "Rhat")]
+knitr::kable(tau_table, digits = 3,
+             col.names = c("Parameter", "Median", "2.5%", "97.5%", "Rhat"))
 ```
 
-**Task 2:** Calculate treatment rank probabilities and SUCRA from the random-effects model, then draw a rankogram. Explain whether the ranking identifies one certain best treatment.
-
-Because fewer exacerbations are preferred, set lower event odds as the better outcome.
+**Task 2:** Use the random-effects fit to calculate posterior rank probabilities and SUCRA. Plot the rank probabilities and explain whether they identify one certain best treatment.
 
 ```{r}
 #| eval: false
-# Step 1: Estimate the probability that each treatment has each rank.
-# Lower odds of exacerbation are better, hence preferredDirection = -1.
-rank_prob <- rank.probability(fit.random, preferredDirection = -1)
-
-# Step 2: Replace gemtc's treatment IDs with readable names and display probabilities.
-rownames(rank_prob) <- treatment_key$description[
-  match(rownames(rank_prob), treatment_key$id)
-]
-rank_prob
-
-# Step 3: Summarize the rank probabilities with SUCRA and order treatments.
-sucra_values <- sucra(rank_prob)
-ranking <- data.frame(treatment = names(sucra_values),
-                      SUCRA = as.numeric(sucra_values))
-ranking[order(-ranking$SUCRA), ]
-
-# Step 4: Plot the rank probabilities (the rankogram).
-plot(rank_prob, beside = TRUE)
+# Fewer exacerbations are better, so lower treatment effects are preferred.
+rank_prob <- posterior_rank_probs(fit_random, lower_better = TRUE,
+                                  sucra = TRUE)
+rank_table <- rank_prob$summary[, c(".trt", "sucra")]
+names(rank_table) <- c("Treatment", "SUCRA")
+rank_table
+plot(rank_prob)
 ```
 
-**Task 3:** Compare the Bayesian SUCRA values with the frequentist P-scores from Practical 5. Then compare the Bayesian random-effects ORs and 95% credible intervals with the frequentist random-effects ORs and 95% confidence intervals for fluticasone, tiotropium, and budesonide+formoterol versus placebo. Describe what is similar and what differs.
+## Part 2: Specify the random-effects model in Stan and fit it with `rstan`
+
+In Part 1, `multinma` handled the model specification. Here we write the **random-effects** binomial-logit NMA directly in Stan. Each study has its own baseline log odds. Treatment effects vary across studies around a network-wide mean effect, with between-study standard deviation τ. The model accounts for the correlation between treatment contrasts in multi-arm trials.
+
+This lets us compare the same model fitted by `multinma` and directly in Stan. It also makes the likelihood, treatment-effect coding, multi-arm adjustment, and prior for τ visible.
+
+**Task 3:** Prepare the study and treatment indices, write the random-effects Stan model, and fit it with `rstan`. Report the posterior median OR and 95% credible interval for the three treatments versus placebo, plus the posterior for τ. Compare these estimates with the `multinma` random-effects results from Task 1.
+
+```{r}
+#| eval: false
+library(rstan)
+d <- read.csv("data/baker2009_copd.csv")
+
+# Give placebo treatment ID 1 and keep each study's arms together.
+trt_names <- c("Placebo", setdiff(sort(unique(d$treatment)), "Placebo"))
+d <- d[order(d$id, d$treatment != "Placebo", d$treatment), ]
+study_names <- unique(d$id)
+d$study_id <- match(d$id, study_names)
+d$trt_id <- match(d$treatment, trt_names)
+d$arm_order <- as.integer(ave(d$study_id, d$study_id, FUN = seq_along))
+n_arms <- tabulate(d$study_id)
+arm_start <- cumsum(c(1L, head(n_arms, -1L)))
+baseline_trt <- d$trt_id[arm_start]
+contrast_id <- integer(nrow(d))
+contrast_id[d$arm_order > 1] <- seq_len(nrow(d) - length(study_names))
+
+stan_data <- list(
+  N = nrow(d), S = length(study_names), T = length(trt_names),
+  study = d$study_id, trt = d$trt_id, arm_order = d$arm_order,
+  n_arms = n_arms, arm_start = arm_start, baseline_trt = baseline_trt,
+  contrast_id = contrast_id,
+  events = d$exac, total = d$total
+)
+
+# A consistency random-effects model for binomial event counts.
+stan_code <- "
+data {
+  int<lower=1> N;
+  int<lower=1> S;
+  int<lower=2> T;
+  array[N] int<lower=1, upper=S> study;
+  array[N] int<lower=1, upper=T> trt;
+  array[N] int<lower=1> arm_order;
+  array[S] int<lower=2> n_arms;
+  array[S] int<lower=1, upper=N> arm_start;
+  array[S] int<lower=1, upper=T> baseline_trt;
+  array[N] int<lower=0, upper=N> contrast_id;
+  array[N] int<lower=0> events;
+  array[N] int<lower=1> total;
+}
+parameters {
+  vector[S] mu;
+  vector[T - 1] d_free;
+  vector[N - S] delta;
+  real<lower=0> tau;
+}
+transformed parameters {
+  vector[T] d;
+  d[1] = 0;
+  for (t in 2:T) d[t] = d_free[t - 1];
+}
+model {
+  mu ~ normal(0, 5);
+  d_free ~ normal(0, 2.5);
+  tau ~ normal(0, 1);
+
+  // Correlated study-specific contrasts account for multi-arm trials.
+  for (s in 1:S) {
+    for (j in 2:n_arms[s]) {
+      int n = arm_start[s] + j - 1;
+      real mean_delta = d[trt[n]] - d[baseline_trt[s]];
+      if (j > 2) {
+        real correction = 0;
+        for (h in 2:(j - 1)) {
+          int previous_n = arm_start[s] + h - 1;
+          correction += delta[contrast_id[previous_n]] -
+            (d[trt[previous_n]] - d[baseline_trt[s]]);
+        }
+        mean_delta += correction / (j - 1);
+      }
+      delta[contrast_id[n]] ~ normal(mean_delta, tau);
+    }
+  }
+
+  for (n in 1:N) {
+    if (arm_order[n] == 1) {
+      events[n] ~ binomial_logit(total[n], mu[study[n]]);
+    } else {
+      events[n] ~ binomial_logit(
+        total[n], mu[study[n]] + delta[contrast_id[n]]
+      );
+    }
+  }
+}
+generated quantities {
+  vector[T] OR_vs_placebo;
+  for (t in 1:T) OR_vs_placebo[t] = exp(d[t]);
+}
+"
+
+stan_model <- stan_model(model_code = stan_code)
+fit_stan <- sampling(stan_model, data = stan_data,
+                     chains = 4, iter = 2000, warmup = 1000,
+                     cores = 2, seed = 1108, refresh = 0)
+
+# Summarize posterior ORs for the same three treatments shown in Part 1.
+stan_or_draws <- extract(fit_stan, pars = "OR_vs_placebo")$OR_vs_placebo
+stan_or_summary <- t(apply(stan_or_draws, 2, quantile,
+                           probs = c(0.025, 0.5, 0.975)))
+selected_trt <- c("Fluticasone", "Tiotropium", "Budesonide+Formoterol")
+selected_id <- match(selected_trt, trt_names)
+stan_rhat <- summary(fit_stan, pars = "OR_vs_placebo")$summary[, "Rhat"]
+stan_or_summary <- cbind(stan_or_summary[selected_id, , drop = FALSE],
+                         Rhat = stan_rhat[selected_id])
+rownames(stan_or_summary) <- selected_trt
+colnames(stan_or_summary) <- c("2.5%", "50%", "97.5%", "Rhat")
+round(stan_or_summary, 2)
+stan_tau_summary <- summary(fit_stan, pars = "tau",
+                            probs = c(0.025, 0.5, 0.975))$summary
+stan_tau_table <- as.data.frame(
+  stan_tau_summary[, c("50%", "2.5%", "97.5%", "Rhat"), drop = FALSE]
+)
+stan_tau_table$Parameter <- "Between-study SD (tau)"
+stan_tau_table <- stan_tau_table[, c("Parameter", "50%", "2.5%", "97.5%", "Rhat")]
+knitr::kable(stan_tau_table, digits = 3,
+             col.names = c("Parameter", "Median", "2.5%", "97.5%", "Rhat"))
+```
+
+**Task 4:** Compare the Bayesian random-effects ORs and credible intervals from Task 1 with the frequentist random-effects ORs and confidence intervals from Practical 5 for fluticasone, tiotropium, and budesonide+formoterol versus placebo. Compare the `multinma` SUCRA values with the frequentist P-scores. Describe similarities and differences; do not treat credible intervals and confidence intervals as having the same interpretation.
 
 ## Questions for discussion
 
-- What does the posterior distribution of a treatment effect add beyond a single point estimate?
-- How should rank uncertainty be communicated, and what does a rankogram show?
-- Why can SUCRA be misleading if read without effect sizes and credible intervals?
-- Why might the Bayesian random-effects estimates differ slightly from the frequentist random-effects estimates in Practical 5?
-- How could the prior for τ affect a Bayesian random-effects NMA, and what sensitivity analysis could help assess this?
-
-
+- What work does `multinma` handle for us, and what model choices must we still make?
+- In the Stan code, what do the study baseline `mu` and treatment effects `d` represent?
+- Why should the random-effects estimates from `multinma` and direct Stan be similar, and what should you check if they differ substantially?
+- How does allowing random effects change the model, and what role does the prior for τ play?
+- What does SUCRA summarize, and why should it be interpreted alongside treatment effects and credible intervals?
+- What does a frequentist 95% confidence interval mean compared with a Bayesian 95% credible interval? Using the fluticasone-versus-placebo results, what do the similar estimates show, and what can this comparison not tell us about the influence of the Bayesian prior?
 
 ## References
 
-These references are cited across the practical sequence. The chapter and Baker et al. citations also appear in this practical's introduction.
-
 - Debray, T. P. A., Dennis, N., Mavridis, D., Bardet, A., & Dias, S. (2026). Principles of meta-analysis and indirect treatment comparisons. In T. P. A. Debray, T.-L. Nguyen, & R. W. Platt (Eds.), *Comparative effectiveness and personalized medicine research using real-world data* (pp. 205–275). CRC Press. [https://doi.org/10.1201/9781003300809-11](https://doi.org/10.1201/9781003300809-11)
-- Hosseini, M.-S., et al. (2024). Formulating research questions for evidence-based studies. *Journal of Medicine, Surgery, and Public Health, 2*, 100046. [https://doi.org/10.1016/j.glmedi.2023.100046](https://doi.org/10.1016/j.glmedi.2023.100046)
 - Baker, W. L., Baker, E. L., & Coleman, C. I. (2009). Pharmacologic treatments for chronic obstructive pulmonary disease: A mixed-treatment comparison meta-analysis. *Pharmacotherapy, 29*(8), 891–905. [https://doi.org/10.1592/phco.29.8.891](https://doi.org/10.1592/phco.29.8.891)
-- Dias, S., Sutton, A. J., Ades, A. E., & Welton, N. J. (2013a). Evidence synthesis for decision making 2: A generalized linear modeling framework for pairwise and network meta-analysis of randomized controlled trials. *Medical Decision Making, 33*(5), 607–617. [https://doi.org/10.1177/0272989X12458724](https://doi.org/10.1177/0272989X12458724)
-- Dias, S., Sutton, A. J., Welton, N. J., & Ades, A. E. (2013b). Evidence synthesis for decision making 3: Heterogeneity—subgroups, meta-regression, bias, and bias-adjustment. *Medical Decision Making, 33*(5), 618–640. [https://doi.org/10.1177/0272989X13485157](https://doi.org/10.1177/0272989X13485157)
-- Bucher, H. C., Guyatt, G. H., Griffith, L. E., & Walter, S. D. (1997). The results of direct and indirect treatment comparisons in meta-analysis of randomized controlled trials. *Journal of Clinical Epidemiology, 50*, 683–691. [https://doi.org/10.1016/S0895-4356(97)00049-8](https://doi.org/10.1016/S0895-4356(97)00049-8)
-- Dias, S., & Caldwell, D. M. (2019). Network meta-analysis explained. *Archives of Disease in Childhood – Fetal and Neonatal Edition, 104*(1), F8–F12. [https://doi.org/10.1136/archdischild-2018-315224](https://doi.org/10.1136/archdischild-2018-315224)
+- Phillippo, D. M. (2026). *multinma: Bayesian Network Meta-Analysis of Individual and Aggregate Data* (R package version 0.9.1). [https://doi.org/10.5281/zenodo.3904454](https://doi.org/10.5281/zenodo.3904454)
+- Carpenter, B., Gelman, A., Hoffman, M. D., Lee, D., Goodrich, B., Betancourt, M., Brubaker, M., Guo, J., Li, P., & Riddell, A. (2017). Stan: A probabilistic programming language. *Journal of Statistical Software, 76*(1). [https://doi.org/10.18637/jss.v076.i01](https://doi.org/10.18637/jss.v076.i01)

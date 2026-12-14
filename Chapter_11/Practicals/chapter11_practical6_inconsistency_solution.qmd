@@ -115,24 +115,43 @@ d[d$id %in% bad$studlab, ]
 **Comment.** The first output identifies Formoterol–Tiotropium as the sparsest comparison that can be node-split: only one study contributes direct evidence (`k = 1`), representing 4% of the total evidence (`prop = 0.04`). Its direct OR is about 4.20 (95% CI 1.30 to 13.60), compared with an indirect OR of about 1.38 (95% CI 1.08 to 1.75); the direct-versus-indirect test has p = 0.068. The wide direct interval shows substantial uncertainty, and the p-value does not establish agreement. The second output shows that Trial 39 has all participants recorded as experiencing an exacerbation in its three arms. It contains three direct comparisons with undefined log ORs and standard errors: Fluticasone+Salmeterol–Placebo, Fluticasone+Salmeterol–Salmeterol, and Salmeterol–Placebo. These are not pairs with no direct trial; a trial exists, but its standard effect estimate is unavailable.
 :::
 
-**Task 3:** Interpret one network estimate. Using the output below and your checks from Tasks 1–2, write two or three sentences stating the outcome, model, estimated effect, uncertainty, and one important limitation.
+**Task 3:** Start with the less-supported active-treatment comparison, Formoterol versus Tiotropium. Use `netsplit()` to report the direct and indirect ORs with 95% CIs, the number of direct studies (`k`), the direct-evidence proportion, and the p-value comparing the estimates. Which treatment is favored by each estimate, and how certain is that conclusion?
 
 ```{r}
 #| eval: true
-log_or <- nma$TE.random["Fluticasone", "Placebo"]
-se_log_or <- nma$seTE.random["Fluticasone", "Placebo"]
-z <- qnorm(0.975)
-
-data.frame(
-  comparison = "Fluticasone vs Placebo",
-  OR = round(exp(log_or), 2),
-  lower_95 = round(exp(log_or - z * se_log_or), 2),
-  upper_95 = round(exp(log_or + z * se_log_or), 2)
+pair_names <- c("Formoterol:Tiotropium",
+                "Fluticasone+Salmeterol:Salmeterol")
+idx <- match(pair_names, split$comparison)
+pair_strength <- data.frame(
+  comparison = split$comparison[idx],
+  k = split$k[idx],
+  direct_share = split$prop.random[idx],
+  direct_OR = exp(split$direct.random$TE[idx]),
+  direct_low = exp(split$direct.random$lower[idx]),
+  direct_high = exp(split$direct.random$upper[idx]),
+  indirect_OR = exp(split$indirect.random$TE[idx]),
+  indirect_low = exp(split$indirect.random$lower[idx]),
+  indirect_high = exp(split$indirect.random$upper[idx]),
+  direct_indirect_ratio = exp(split$compare.random$TE[idx]),
+  p_value = split$compare.random$p[idx]
 )
+pair_strength[-1] <- lapply(pair_strength[-1], round, digits = 2)
+pair_strength[1, ]
 ```
 
 ::: {.callout-tip}
-**Comment.** For fluticasone versus placebo, the random-effects NMA estimates an OR of 0.86 (95% CI 0.76 to 0.98), corresponding to about 14% lower odds of at least one COPD exacerbation; the interval is compatible with roughly 2% to 24% lower odds. Task 1 shows that this contrast is supported by eight direct studies (`k = 8`; `prop = 0.86`): the direct OR is 0.90 and the indirect OR is 0.68 (p = 0.122 for their difference). This test does not show clear disagreement, but it cannot establish that the estimates agree. Task 2 identifies the specific data problem: in Trial 39, all three arms had 6 of 6 participants experience an exacerbation, so the Fluticasone+Salmeterol–Placebo, Fluticasone+Salmeterol–Salmeterol, and Salmeterol–Placebo log ORs could not be calculated and were omitted. The Fluticasone–Placebo comparison still has direct evidence, but the omitted contrasts reduce information for those other parts of the network. The dataset lacks the clinical and methodological detail needed to assess transitivity fully.
+**Comment.** For Formoterol versus Tiotropium, the direct OR is 4.20 (95% CI 1.30 to 13.60), based on one study (`k = 1`, 4% of the evidence). The indirect OR is 1.38 (1.08 to 1.75). Both estimates favor Tiotropium, but the direct estimate is much larger and very imprecise. The direct-to-indirect ratio is 3.05 and the comparison p-value is 0.068. This does not meet the conventional 0.05 threshold for detecting disagreement; with only one direct study, it also does not establish that the estimates agree. Treat this as limited, uncertain evidence.
+:::
+
+**Task 4:** Now interpret Fluticasone+Salmeterol versus Salmeterol. Report the same evidence summaries, then compare the amount and consistency of evidence with Formoterol versus Tiotropium. Can you conclude that the combination treatment is more effective?
+
+```{r}
+#| eval: true
+pair_strength[2, ]
+```
+
+::: {.callout-tip}
+**Comment.** Fluticasone+Salmeterol versus Salmeterol has six direct studies, contributing about 79% of the evidence. The direct OR is 0.90 (95% CI 0.79 to 1.03), while the indirect OR is 1.03 (0.80 to 1.32); both are close to 1 and both intervals include 1. Their direct-to-indirect ratio is 0.88 (p = 0.372), so this test does not detect a clear disagreement. The direct estimate is more precise than in the Formoterol–Tiotropium comparison, but the two point estimates fall on opposite sides of 1: the direct estimate slightly favors the combination, while the indirect estimate slightly favors salmeterol. Both are close to the null and imprecise. The larger direct evidence base and non-significant split test do not establish that the estimates are identical or that the combination is more effective.
 :::
 
 ## Questions for discussion and answers
@@ -149,6 +168,10 @@ data.frame(
 **How can zero-event arms affect the network and its conclusions?**
 
 **Reply.** Zero-event patterns can make log odds ratios and standard errors undefined, leading comparisons to be omitted or requiring an explicit alternative method. This can remove information and weaken network connections.
+
+**Which of the two active-treatment comparisons is better supported, and does that prove a treatment is better?**
+
+**Reply.** Fluticasone+Salmeterol versus Salmeterol has more direct trials (`k = 6`) than Formoterol versus Tiotropium (`k = 1`). Its direct and indirect ORs are both close to 1, but lie on opposite sides of 1; the split test (p = 0.372) does not detect a clear difference and cannot prove consistency. The Formoterol–Tiotropium point estimates both favor Tiotropium, but differ more in magnitude and come from only one direct trial (p = 0.068). The first comparison has a larger evidence base, but neither comparison provides strong evidence of a treatment benefit over its active comparator.
 
 **Which checks would you complete before presenting these results as a clinical evidence synthesis?**
 

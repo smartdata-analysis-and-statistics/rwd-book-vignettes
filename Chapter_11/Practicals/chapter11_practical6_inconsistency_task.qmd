@@ -16,13 +16,13 @@ execute:
 {{< include _book_cover.qmd >}}
 
 
-Practicals 5 and 6 estimated and ranked the COPD treatment effects. Here, we assess the supporting evidence: compare direct and indirect estimates when both exist, inspect contrasts that sparse data leave unavailable, and practise reporting results cautiously.
+Practicals 5 and 6 estimated and ranked the COPD treatment effects. Here, we compare how much evidence supports two active-treatment contrasts and whether their direct and indirect estimates tell a similar story. We begin with Formoterol versus Tiotropium, which has very little direct evidence, then examine Fluticasone versus Salmeterol, whose direct and indirect estimates are closer. The aim is to judge how strongly each result can be interpreted, not to declare a treatment winner from a ranking or p-value alone.
 
 **Related reading:** [Book Chapter 11, sections 11.7.2–11.7.4.2](https://doi.org/10.1201/9781003300809-11) Discuss imprecision, indirectness, heterogeneity, and local and global assessment of incoherence.
 
 ## Learning objectives
 
-- Check whether direct and indirect evidence agree for comparisons with both sources.
+- Compare evidence quantity, precision, and direct-indirect alignment for active-treatment contrasts.
 - Identify how sparse or unusable study data affect the treatment network.
 - Write a cautious summary of NMA findings that states what the checks can and cannot establish.
 
@@ -40,7 +40,7 @@ Some event patterns, such as events in every participant in both arms, make a co
 
 ![Schematic of two complementary NMA evaluation checks: node-splitting compares direct and indirect estimates for the same contrast, while sparse-data inspection traces an unavailable estimate back to its event counts.](figures/chapter11_nma_evaluation.svg){fig-alt="Two panels show different NMA checks. In the first, direct and indirect evidence independently estimate a treatment contrast and node-splitting compares their estimates and uncertainty. In the second, event counts in a trial arm lead to an undefined effect estimate, so the contrast is omitted and the underlying counts must be inspected. A final note says these checks inform interpretation but do not prove transitivity." width=100%}
 
-Together, the checks show where direct and indirect results may disagree and where sparse data limit the network. Neither replaces a clinical assessment of transitivity.
+Evidence strength is not a single number. Consider how many direct studies contribute, how much of the network evidence is direct, how wide the confidence intervals are, and whether the direct and indirect estimates are similar in direction and size. A non-significant node-splitting test does not prove agreement. These statistical checks also do not replace a clinical assessment of transitivity.
 
 ## Evaluate the NMA
 
@@ -103,11 +103,12 @@ bad[, intersect(c("studlab", "treat1", "treat2", "TE", "seTE"), names(bad))]
 d[d$id %in% bad$studlab, ]
 ```
 
-**Task 3:** Start with the less-supported active-treatment comparison, Formoterol versus Tiotropium. Use `netsplit()` to report the direct and indirect ORs with 95% CIs, the number of direct studies (`k`), the direct-evidence proportion, and the p-value comparing the estimates. Which treatment is favored by each estimate, and how certain is that conclusion?
+**Task 3:** Start with the less-supported active-treatment comparison, Formoterol versus Tiotropium. Report its direct and indirect ORs with 95% CIs, the number of direct studies (`k`), the direct-evidence proportion, and the p-value comparing the estimates. Which treatment is favored by each estimate? Describe how the small `k`, wide direct interval, and difference in estimate size affect confidence in the comparison.
 
 ```{r}
 #| eval: false
 pair_names <- c("Formoterol:Tiotropium",
+                "Fluticasone:Salmeterol",
                 "Fluticasone+Salmeterol:Salmeterol")
 idx <- match(pair_names, split$comparison)
 pair_strength <- data.frame(
@@ -127,11 +128,11 @@ pair_strength[-1] <- lapply(pair_strength[-1], round, digits = 2)
 pair_strength[1, ]
 ```
 
-**Task 4:** Now interpret Fluticasone+Salmeterol versus Salmeterol. Report the same evidence summaries, then compare the amount and consistency of evidence with Formoterol versus Tiotropium. Can you conclude that the combination treatment is more effective?
+**Task 4:** Compare Fluticasone versus Salmeterol with Formoterol versus Tiotropium. Report the same summaries and decide which comparison has more direct evidence and closer direct-indirect alignment. Then inspect Fluticasone+Salmeterol versus Salmeterol (the third row of the output): it has more direct studies, but do its direct and indirect estimates point in the same direction? Explain why a larger `k` alone does not establish a stronger treatment effect.
 
 ```{r}
 #| eval: false
-pair_strength[2, ]
+pair_strength[2:3, ]
 ```
 
 ## Questions for discussion
@@ -139,4 +140,6 @@ pair_strength[2, ]
 - What does node-splitting test, and what can it not prove?
 - Which comparisons have no direct estimate to compare, and why can `netsplit()` not test them?
 - How can zero-event arms affect the network and its conclusions?
+- How do evidence amount, precision, and direct-indirect alignment differ between Formoterol versus Tiotropium and Fluticasone versus Salmeterol?
+- Why is Fluticasone+Salmeterol versus Salmeterol not automatically a “stronger” result just because it has six direct studies?
 - Which checks would you complete before presenting these results as a clinical evidence synthesis?

@@ -16,13 +16,13 @@ execute:
 {{< include _book_cover.qmd >}}
 
 
-Practicals 5 and 6 estimated and ranked the COPD treatment effects. Here, we assess the supporting evidence: compare direct and indirect estimates when both exist, inspect contrasts that sparse data leave unavailable, and practise reporting results cautiously.
+Practicals 5 and 6 estimated and ranked the COPD treatment effects. Here, we compare how much evidence supports two active-treatment contrasts and whether their direct and indirect estimates tell a similar story. We begin with Formoterol versus Tiotropium, which has very little direct evidence, then examine Fluticasone versus Salmeterol, whose direct and indirect estimates are closer. The aim is to judge how strongly each result can be interpreted, not to declare a treatment winner from a ranking or p-value alone.
 
 **Related reading:** [Book Chapter 11, sections 11.7.2–11.7.4.2](https://doi.org/10.1201/9781003300809-11) Discuss imprecision, indirectness, heterogeneity, and local and global assessment of incoherence.
 
 ## Learning objectives
 
-- Check whether direct and indirect evidence agree for comparisons with both sources.
+- Compare evidence quantity, precision, and direct-indirect alignment for active-treatment contrasts.
 - Identify how sparse or unusable study data affect the treatment network.
 - Write a cautious summary of NMA findings that states what the checks can and cannot establish.
 
@@ -40,7 +40,7 @@ Some event patterns, such as events in every participant in both arms, make a co
 
 ![Schematic of two complementary NMA evaluation checks: node-splitting compares direct and indirect estimates for the same contrast, while sparse-data inspection traces an unavailable estimate back to its event counts.](figures/chapter11_nma_evaluation.svg){fig-alt="Two panels show different NMA checks. In the first, direct and indirect evidence independently estimate a treatment contrast and node-splitting compares their estimates and uncertainty. In the second, event counts in a trial arm lead to an undefined effect estimate, so the contrast is omitted and the underlying counts must be inspected. A final note says these checks inform interpretation but do not prove transitivity." width=100%}
 
-Together, the checks show where direct and indirect results may disagree and where sparse data limit the network. Neither replaces a clinical assessment of transitivity.
+Evidence strength is not a single number. Consider how many direct studies contribute, how much of the network evidence is direct, how wide the confidence intervals are, and whether the direct and indirect estimates are similar in direction and size. A non-significant node-splitting test does not prove agreement. These statistical checks also do not replace a clinical assessment of transitivity.
 
 ## Evaluate the NMA
 
@@ -115,11 +115,12 @@ d[d$id %in% bad$studlab, ]
 **Comment.** The first output identifies Formoterol–Tiotropium as the sparsest comparison that can be node-split: only one study contributes direct evidence (`k = 1`), representing 4% of the total evidence (`prop = 0.04`). Its direct OR is about 4.20 (95% CI 1.30 to 13.60), compared with an indirect OR of about 1.38 (95% CI 1.08 to 1.75); the direct-versus-indirect test has p = 0.068. The wide direct interval shows substantial uncertainty, and the p-value does not establish agreement. The second output shows that Trial 39 has all participants recorded as experiencing an exacerbation in its three arms. It contains three direct comparisons with undefined log ORs and standard errors: Fluticasone+Salmeterol–Placebo, Fluticasone+Salmeterol–Salmeterol, and Salmeterol–Placebo. These are not pairs with no direct trial; a trial exists, but its standard effect estimate is unavailable.
 :::
 
-**Task 3:** Start with the less-supported active-treatment comparison, Formoterol versus Tiotropium. Use `netsplit()` to report the direct and indirect ORs with 95% CIs, the number of direct studies (`k`), the direct-evidence proportion, and the p-value comparing the estimates. Which treatment is favored by each estimate, and how certain is that conclusion?
+**Task 3:** Start with the less-supported active-treatment comparison, Formoterol versus Tiotropium. Report its direct and indirect ORs with 95% CIs, the number of direct studies (`k`), the direct-evidence proportion, and the p-value comparing the estimates. Which treatment is favored by each estimate? Describe how the small `k`, wide direct interval, and difference in estimate size affect confidence in the comparison.
 
 ```{r}
 #| eval: true
 pair_names <- c("Formoterol:Tiotropium",
+                "Fluticasone:Salmeterol",
                 "Fluticasone+Salmeterol:Salmeterol")
 idx <- match(pair_names, split$comparison)
 pair_strength <- data.frame(
@@ -140,18 +141,20 @@ pair_strength[1, ]
 ```
 
 ::: {.callout-tip}
-**Comment.** For Formoterol versus Tiotropium, the direct OR is 4.20 (95% CI 1.30 to 13.60), based on one study (`k = 1`, 4% of the evidence). The indirect OR is 1.38 (1.08 to 1.75). Both estimates favor Tiotropium, but the direct estimate is much larger and very imprecise. The direct-to-indirect ratio is 3.05 and the comparison p-value is 0.068. This does not meet the conventional 0.05 threshold for detecting disagreement; with only one direct study, it also does not establish that the estimates agree. Treat this as limited, uncertain evidence.
+**Comment.** The direct Formoterol-versus-Tiotropium estimate is OR 4.20 (95% CI 1.30 to 13.60), based on one study (`k = 1`, 4% of the evidence). The indirect estimate is OR 1.38 (1.08 to 1.75). Both estimates favor Tiotropium, but the direct estimate is much larger and far less precise. The direct-to-indirect ratio is 3.05 and the split-test p-value is 0.068. This test does not detect a difference at the 0.05 level, but one direct study and a wide interval cannot establish that the estimates agree. This is the less-supported and more uncertain comparison.
 :::
 
-**Task 4:** Now interpret Fluticasone+Salmeterol versus Salmeterol. Report the same evidence summaries, then compare the amount and consistency of evidence with Formoterol versus Tiotropium. Can you conclude that the combination treatment is more effective?
+**Task 4:** Compare Fluticasone versus Salmeterol with Formoterol versus Tiotropium. Report the same summaries and decide which comparison has more direct evidence and closer direct-indirect alignment. Then inspect Fluticasone+Salmeterol versus Salmeterol (the third row of the output): it has more direct studies, but do its direct and indirect estimates point in the same direction? Explain why a larger `k` alone does not establish a stronger treatment effect.
 
 ```{r}
 #| eval: true
-pair_strength[2, ]
+pair_strength[2:3, ]
 ```
 
 ::: {.callout-tip}
-**Comment.** Fluticasone+Salmeterol versus Salmeterol has six direct studies, contributing about 79% of the evidence. The direct OR is 0.90 (95% CI 0.79 to 1.03), while the indirect OR is 1.03 (0.80 to 1.32); both are close to 1 and both intervals include 1. Their direct-to-indirect ratio is 0.88 (p = 0.372), so this test does not detect a clear disagreement. The direct estimate is more precise than in the Formoterol–Tiotropium comparison, but the two point estimates fall on opposite sides of 1: the direct estimate slightly favors the combination, while the indirect estimate slightly favors salmeterol. Both are close to the null and imprecise. The larger direct evidence base and non-significant split test do not establish that the estimates are identical or that the combination is more effective.
+**Comment.** Fluticasone versus Salmeterol has four direct studies (`k = 4`, 74% of the evidence). The direct OR is 1.05 (95% CI 0.91 to 1.22) and the indirect OR is 1.09 (0.85 to 1.41); their directions and magnitudes are similar, and the split-test p-value is 0.783. This is better-aligned evidence than Formoterol versus Tiotropium, but both intervals include 1 and remain compatible with no difference. It is more reassuring about direct-indirect alignment, not strong evidence that either treatment is superior.
+
+The third row shows Fluticasone+Salmeterol versus Salmeterol. It has six direct studies (`k = 6`, 79% of the evidence), but the direct OR is 0.90 (0.79 to 1.03) and indirect OR is 1.03 (0.80 to 1.32): the point estimates lie on opposite sides of 1. Their ratio is 0.88 (p = 0.372), so the test does not detect disagreement, but it does not prove agreement either. This contrast has more direct studies than Fluticasone versus Salmeterol, yet its direction is less aligned. Neither comparison establishes a treatment benefit over the active comparator.
 :::
 
 ## Questions for discussion and answers
@@ -169,9 +172,13 @@ pair_strength[2, ]
 
 **Reply.** Zero-event patterns can make log odds ratios and standard errors undefined, leading comparisons to be omitted or requiring an explicit alternative method. This can remove information and weaken network connections.
 
-**Which of the two active-treatment comparisons is better supported, and does that prove a treatment is better?**
+**How do evidence amount, precision, and direct-indirect alignment differ between Formoterol versus Tiotropium and Fluticasone versus Salmeterol?**
 
-**Reply.** Fluticasone+Salmeterol versus Salmeterol has more direct trials (`k = 6`) than Formoterol versus Tiotropium (`k = 1`). Its direct and indirect ORs are both close to 1, but lie on opposite sides of 1; the split test (p = 0.372) does not detect a clear difference and cannot prove consistency. The Formoterol–Tiotropium point estimates both favor Tiotropium, but differ more in magnitude and come from only one direct trial (p = 0.068). The first comparison has a larger evidence base, but neither comparison provides strong evidence of a treatment benefit over its active comparator.
+**Reply.** Formoterol versus Tiotropium has only one direct study and a very wide direct confidence interval; its direct estimate is much farther from the indirect estimate. Fluticasone versus Salmeterol has four direct studies, a larger direct-evidence share, and direct and indirect estimates that are close in direction and magnitude. Its confidence intervals still include 1, so better alignment does not demonstrate a treatment difference.
+
+**Why is Fluticasone+Salmeterol versus Salmeterol not automatically a “stronger” result just because it has six direct studies?**
+
+**Reply.** It has more direct studies, but its direct estimate (OR 0.90) and indirect estimate (OR 1.03) fall on opposite sides of 1. Both are close to no effect, and both confidence intervals include 1. The split-test p-value of 0.372 does not establish consistency. More studies can improve precision, but study count alone cannot establish agreement or treatment benefit.
 
 **Which checks would you complete before presenting these results as a clinical evidence synthesis?**
 

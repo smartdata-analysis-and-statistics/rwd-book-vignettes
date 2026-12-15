@@ -1,6 +1,6 @@
 ---
-title: "Checking consistency and limitations"
-subtitle: "Practical 7 — Direct versus indirect evidence — Worked solution"
+title: "Comparing the strength of evidence"
+subtitle: "Practical 7 — Comparing the strength of evidence — Worked solution"
 format:
   html:
     toc: true
@@ -15,36 +15,27 @@ execute:
 
 {{< include _book_cover.qmd >}}
 
+Practicals 5 and 6 estimated treatment effects and rankings across the COPD network. In this practical, we look more closely at two comparisons between active treatments. **Formoterol versus tiotropium** has very little direct evidence and noticeably different direct and indirect estimates. **Fluticasone+salmeterol versus salmeterol** has more direct studies and estimates that are closer in size. Comparing them helps us judge how much confidence the evidence can support for each contrast.
 
-Practicals 5 and 6 estimated and ranked the COPD treatment effects. Here, we assess the supporting evidence: compare direct and indirect estimates when both exist, inspect contrasts that sparse data leave unavailable, and practise reporting results cautiously.
-
-**Related reading:** [Book Chapter 11, sections 11.7.2–11.7.4.2](https://doi.org/10.1201/9781003300809-11) Discuss imprecision, indirectness, heterogeneity, and local and global assessment of incoherence.
+**Related reading:** [Book Chapter 11, sections 11.7.2–11.7.4.2](https://doi.org/10.1201/9781003300809-11) discusses imprecision, indirectness, heterogeneity, and local and global assessment of incoherence.
 
 ## Learning objectives
 
-- Check whether direct and indirect evidence agree for comparisons with both sources.
-- Identify how sparse or unusable study data affect the treatment network.
-- Write a cautious summary of NMA findings that states what the checks can and cannot establish.
+- Interpret direct and indirect odds ratios for two active-treatment comparisons.
+- Use the number and proportion of direct studies, confidence intervals, and node-splitting results to compare evidence support.
+- Explain why a non-significant node-splitting test does not prove that direct and indirect evidence agree.
 
-## NMA evaluation
+## Comparing evidence strength
 
-Two checks address different issues. **Node-splitting** compares direct and indirect estimates for the same contrast when both are available; `netmeta` derives indirect estimates by back-calculation by default. **Sparse-data inspection** identifies contrasts whose event counts do not support a standard estimate. It is a data check, not a consistency test.
+Node-splitting estimates the same treatment contrast separately from direct trials and from the rest of the network. The ratio of these estimates (`RoR`) summarizes how far apart they are; a p-value tests whether the difference is distinguishable from zero. The number of direct studies (`k`) and their proportion of the total evidence (`prop`) show how much direct evidence contributes.
 
-### Node-splitting: compare direct and indirect evidence
+These measures answer different questions. A larger `k` can make a direct estimate more informative, while similar direct and indirect estimates offer no obvious sign of disagreement. However, neither a large `k` nor a non-significant p-value proves that a comparison is unbiased or that the evidence is clinically certain. Confidence intervals, study quality, transitivity, and the amount of indirect evidence also matter.
 
-Node-splitting estimates a contrast separately from direct trials and from the indirect network, then tests their difference. A small p-value suggests local disagreement; a large p-value does not prove agreement, particularly with imprecise estimates. The method requires direct evidence and cannot prove transitivity.
+For all comparisons below, the OR is **first treatment versus second treatment** for experiencing at least one COPD exacerbation. An OR above 1 means higher odds with the first treatment; an OR below 1 means lower odds with the first treatment.
 
-### Sparse or omitted contrasts: check what information is available
+## Evaluate two active-treatment comparisons
 
-Some event patterns, such as events in every participant in both arms, make a conventional log OR undefined. These contrasts may be omitted when effects are prepared. Check the original counts to see why and how much evidence is lost; omission does not mean there is no treatment effect.
-
-![Schematic of two complementary NMA evaluation checks: node-splitting compares direct and indirect estimates for the same contrast, while sparse-data inspection traces an unavailable estimate back to its event counts.](figures/chapter11_nma_evaluation.svg){fig-alt="Two panels show different NMA checks. In the first, direct and indirect evidence independently estimate a treatment contrast and node-splitting compares their estimates and uncertainty. In the second, event counts in a trial arm lead to an undefined effect estimate, so the contrast is omitted and the underlying counts must be inspected. A final note says these checks inform interpretation but do not prove transitivity." width=100%}
-
-Together, the checks show where direct and indirect results may disagree and where sparse data limit the network. Neither replaces a clinical assessment of transitivity.
-
-## Evaluate the NMA
-
-**Task 1:** Run `netsplit()` and inspect its table. For one comparison, report the direct and indirect ORs, their ratio, and the p-value for their difference. Then use the code to list treatment pairs with no direct trial and explain why `netsplit()` cannot test them.
+**Task 1:** Interpret **Formoterol versus Tiotropium**. Report the direct and indirect ORs and 95% CIs, `k`, `prop`, the direct-to-indirect ratio (`RoR`), and the node-splitting p-value. Do the estimates point in the same direction? How different are their magnitudes, and how much confidence should you place in this comparison?
 
 ```{r}
 #| eval: true
@@ -56,125 +47,75 @@ nma <- netmeta(TE, seTE, treat1, treat2, studlab,
                data = pw, sm = "OR", reference.group = "Placebo",
                common = FALSE, random = TRUE, method.tau = "ML")
 split <- netsplit(nma)
-print(split)
 
-# Find treatment pairs that never appear together in a trial.
-trts <- sort(unique(d$treatment))
-all_pairs <- combn(trts, 2, simplify = FALSE)
-pair_key <- function(a, b) paste(sort(c(a, b)), collapse = "|")
-observed_pairs <- unique(mapply(pair_key, pw$treat1, pw$treat2))
-no_direct <- all_pairs[!vapply(
-  all_pairs,
-  function(x) pair_key(x[1], x[2]) %in% observed_pairs,
-  logical(1)
-)]
-data.frame(comparison = vapply(
-  no_direct, function(x) paste(x, collapse = " vs "), character(1)
-))
-```
-
-::: {.callout-tip}
-**Comment.** `netsplit()` reports the number of direct studies (`k`), the network estimate (`nma`), the direct estimate, the indirect estimate, their ratio (`RoR`), and a z test with its p-value. For example, the Fluticasone–Placebo row gives direct OR 0.90, indirect OR 0.68, and p = 0.122. This does not show statistically clear disagreement, but it also does not prove the estimates agree. The default table does not display confidence intervals.
-:::
-
-::: {.callout-tip}
-**Comment.** The code lists the 12 treatment pairs that never occur together in a trial. Some can still receive an indirect network estimate, but they cannot be split into direct and indirect estimates because there is no direct estimate. The pairs are calculated from the dataset rather than copied from the `netsplit()` table.
-:::
-
-**Task 2:** Evaluate sparse and unavailable evidence. In the `netsplit()` table, use `k` (number of direct studies) and `prop` (proportion of direct evidence) to identify a comparison with little direct evidence and explain why its direct estimate may be uncertain. Then list the direct trial comparisons whose effects could not be calculated, check their event counts, and explain how these differ from pairs with no direct trial.
-
-```{r}
-#| eval: true
-# Find the comparison with the smallest direct evidence share,
-# among comparisons that have direct evidence and can be split.
-sparse_check <- data.frame(
-  comparison = split$comparison,
-  k = split$k,
-  prop = split$prop.random,
-  direct_OR = exp(split$direct.random$TE),
-  direct_low = exp(split$direct.random$lower),
-  direct_high = exp(split$direct.random$upper),
-  indirect_OR = exp(split$indirect.random$TE),
-  indirect_low = exp(split$indirect.random$lower),
-  indirect_high = exp(split$indirect.random$upper),
-  RoR = exp(split$compare.random$TE),
-  p_value = split$compare.random$p
+# Extract the direct-versus-indirect results for Formoterol vs Tiotropium.
+i <- match("Formoterol:Tiotropium", split$comparison)
+result <- data.frame(
+  comparison = split$comparison[i],
+  k = split$k[i],
+  direct_proportion = round(split$prop.random[i], 2),
+  direct_OR = round(exp(split$direct.random$TE[i]), 2),
+  direct_low = round(exp(split$direct.random$lower[i]), 2),
+  direct_high = round(exp(split$direct.random$upper[i]), 2),
+  indirect_OR = round(exp(split$indirect.random$TE[i]), 2),
+  indirect_low = round(exp(split$indirect.random$lower[i]), 2),
+  indirect_high = round(exp(split$indirect.random$upper[i]), 2),
+  direct_to_indirect_RoR = round(exp(split$compare.random$TE[i]), 2),
+  p_value = split$compare.random$p[i]
 )
-sparse_check <- subset(sparse_check, k > 0 & is.finite(p_value))
-sparse_check <- sparse_check[which.min(sparse_check$prop), ]
-sparse_check[-1] <- lapply(sparse_check[-1], round, digits = 2)
-sparse_check
-
-# Find direct study comparisons without an estimable log OR or standard error.
-bad <- subset(pw, is.na(TE) | is.na(seTE) | !is.finite(TE) | !is.finite(seTE))
-bad[, intersect(c("studlab", "treat1", "treat2", "TE", "seTE"), names(bad))]
-d[d$id %in% bad$studlab, ]
+result$p_value <- round(result$p_value, 3)
+result
 ```
 
 ::: {.callout-tip}
-**Comment.** The first output identifies Formoterol–Tiotropium as the sparsest comparison that can be node-split: only one study contributes direct evidence (`k = 1`), representing 4% of the total evidence (`prop = 0.04`). Its direct OR is about 4.20 (95% CI 1.30 to 13.60), compared with an indirect OR of about 1.38 (95% CI 1.08 to 1.75); the direct-versus-indirect test has p = 0.068. The wide direct interval shows substantial uncertainty, and the p-value does not establish agreement. The second output shows that Trial 39 has all participants recorded as experiencing an exacerbation in its three arms. It contains three direct comparisons with undefined log ORs and standard errors: Fluticasone+Salmeterol–Placebo, Fluticasone+Salmeterol–Salmeterol, and Salmeterol–Placebo. These are not pairs with no direct trial; a trial exists, but its standard effect estimate is unavailable.
+**Comment.** The direct estimate is OR 4.20 (95% CI 1.30 to 13.60), while the indirect estimate is OR 1.38 (95% CI 1.08 to 1.75). Both point toward higher exacerbation odds with formoterol than with tiotropium, but the direct estimate is much larger and very imprecise. Only one direct study contributes (`k = 1`), representing about 4% of the evidence. The direct-to-indirect ratio is 3.05 and the node-splitting p-value is 0.068. This is a notable difference in estimated magnitude, but the test does not establish statistical inconsistency; with one direct study, it also has limited information to distinguish disagreement from chance.
 :::
 
-**Task 3:** Start with the less-supported active-treatment comparison, Formoterol versus Tiotropium. Use `netsplit()` to report the direct and indirect ORs with 95% CIs, the number of direct studies (`k`), the direct-evidence proportion, and the p-value comparing the estimates. Which treatment is favored by each estimate, and how certain is that conclusion?
+**Task 2:** Interpret **Fluticasone+salmeterol versus Salmeterol** using the same measures. Are the direct and indirect estimates closer in magnitude? Do their confidence intervals support a clear difference between the treatments?
 
 ```{r}
 #| eval: true
-pair_names <- c("Formoterol:Tiotropium",
-                "Fluticasone+Salmeterol:Salmeterol")
-idx <- match(pair_names, split$comparison)
-pair_strength <- data.frame(
-  comparison = split$comparison[idx],
-  k = split$k[idx],
-  direct_share = split$prop.random[idx],
-  direct_OR = exp(split$direct.random$TE[idx]),
-  direct_low = exp(split$direct.random$lower[idx]),
-  direct_high = exp(split$direct.random$upper[idx]),
-  indirect_OR = exp(split$indirect.random$TE[idx]),
-  indirect_low = exp(split$indirect.random$lower[idx]),
-  indirect_high = exp(split$indirect.random$upper[idx]),
-  direct_indirect_ratio = exp(split$compare.random$TE[idx]),
-  p_value = split$compare.random$p[idx]
+# Use the model and node-splitting results from Task 1.
+i <- match("Fluticasone+Salmeterol:Salmeterol", split$comparison)
+result <- data.frame(
+  comparison = split$comparison[i],
+  k = split$k[i],
+  direct_proportion = round(split$prop.random[i], 2),
+  direct_OR = round(exp(split$direct.random$TE[i]), 2),
+  direct_low = round(exp(split$direct.random$lower[i]), 2),
+  direct_high = round(exp(split$direct.random$upper[i]), 2),
+  indirect_OR = round(exp(split$indirect.random$TE[i]), 2),
+  indirect_low = round(exp(split$indirect.random$lower[i]), 2),
+  indirect_high = round(exp(split$indirect.random$upper[i]), 2),
+  direct_to_indirect_RoR = round(exp(split$compare.random$TE[i]), 2),
+  p_value = split$compare.random$p[i]
 )
-pair_strength[-1] <- lapply(pair_strength[-1], round, digits = 2)
-pair_strength[1, ]
+result$p_value <- round(result$p_value, 3)
+result
 ```
 
 ::: {.callout-tip}
-**Comment.** For Formoterol versus Tiotropium, the direct OR is 4.20 (95% CI 1.30 to 13.60), based on one study (`k = 1`, 4% of the evidence). The indirect OR is 1.38 (1.08 to 1.75). Both estimates favor Tiotropium, but the direct estimate is much larger and very imprecise. The direct-to-indirect ratio is 3.05 and the comparison p-value is 0.068. This does not meet the conventional 0.05 threshold for detecting disagreement; with only one direct study, it also does not establish that the estimates agree. Treat this as limited, uncertain evidence.
+**Comment.** The direct estimate is OR 0.90 (95% CI 0.79 to 1.03), and the indirect estimate is OR 1.03 (95% CI 0.80 to 1.32). These estimates are close in magnitude and the node-splitting p-value is 0.372, so the data do not show clear direct–indirect disagreement. Six direct studies contribute (`k = 6`), about 79% of the evidence. However, both confidence intervals include OR 1, so this comparison does not establish that the combination reduces exacerbation odds compared with salmeterol alone. The larger study count and closer estimates make this contrast better supported than Formoterol–Tiotropium in this dataset; they do not prove equivalence or remove other sources of uncertainty.
 :::
 
-**Task 4:** Now interpret Fluticasone+Salmeterol versus Salmeterol. Report the same evidence summaries, then compare the amount and consistency of evidence with Formoterol versus Tiotropium. Can you conclude that the combination treatment is more effective?
-
-```{r}
-#| eval: true
-pair_strength[2, ]
-```
+**Task 3:** Compare the two contrasts. Which has more direct evidence, and where do direct and indirect estimates differ more in magnitude? State what can be concluded about each comparison and what remains uncertain. In your answer, distinguish “no clear evidence of disagreement” from “proof that the estimates agree.”
 
 ::: {.callout-tip}
-**Comment.** Fluticasone+Salmeterol versus Salmeterol has six direct studies, contributing about 79% of the evidence. The direct OR is 0.90 (95% CI 0.79 to 1.03), while the indirect OR is 1.03 (0.80 to 1.32); both are close to 1 and both intervals include 1. Their direct-to-indirect ratio is 0.88 (p = 0.372), so this test does not detect a clear disagreement. The direct estimate is more precise than in the Formoterol–Tiotropium comparison, but the two point estimates fall on opposite sides of 1: the direct estimate slightly favors the combination, while the indirect estimate slightly favors salmeterol. Both are close to the null and imprecise. The larger direct evidence base and non-significant split test do not establish that the estimates are identical or that the combination is more effective.
+**Comment.** Formoterol–Tiotropium is the weaker comparison: one direct study, a wide direct interval, and a large gap between direct and indirect point estimates. Fluticasone+salmeterol–Salmeterol is better supported here: six direct studies and closer direct and indirect estimates. Still, p = 0.372 is not proof of consistency, and its effect intervals include no difference. Neither comparison alone supports a definitive clinical ranking. The trial file also has limited clinical and methodological detail, so transitivity cannot be assessed fully.
 :::
 
 ## Questions for discussion and answers
 
 ::: {.callout-tip}
-**What does node-splitting test, and what can it not prove?**
+**For Formoterol versus Tiotropium, what does the direction of each OR suggest, and why is the direct estimate particularly uncertain?**
 
-**Reply.** Node-splitting compares direct and indirect evidence for a contrast. It can identify disagreement, but statistical tests may have low power and cannot prove consistency or transitivity.
+**Reply.** Both ORs are above 1, suggesting higher odds of an exacerbation with formoterol than with tiotropium. The direct OR is much larger (4.20 versus 1.38 indirectly), but it is based on one study and has a wide interval (1.30 to 13.60), so its magnitude is uncertain. The p-value of 0.068 does not establish disagreement, although the difference warrants caution.
 
-**Which comparisons have no direct estimate to compare, and why can `netsplit()` not test them?**
+**For Fluticasone+salmeterol versus Salmeterol, what do the estimates and intervals say about treatment differences?**
 
-**Reply.** The code in Task 1 identifies the 12 pairs absent from all direct trial comparisons. The connected network may still provide indirect estimates for them, but `netsplit()` needs both direct and indirect estimates to calculate a difference. Trial 39 is a separate case: it contains three direct comparisons, but their log ORs are undefined, as shown in Task 2.
+**Reply.** The direct OR is 0.90 and the indirect OR is 1.03, with overlapping confidence intervals that both include 1. The data therefore do not establish a difference in exacerbation odds between the combination and salmeterol alone. The node-splitting result (p = 0.372) shows no clear evidence of disagreement, not proof that the estimates are identical.
 
-**How can zero-event arms affect the network and its conclusions?**
+**Which comparison is better supported by this dataset, and why does that not automatically justify a definitive clinical recommendation?**
 
-**Reply.** Zero-event patterns can make log odds ratios and standard errors undefined, leading comparisons to be omitted or requiring an explicit alternative method. This can remove information and weaken network connections.
-
-**Which of the two active-treatment comparisons is better supported, and does that prove a treatment is better?**
-
-**Reply.** Fluticasone+Salmeterol versus Salmeterol has more direct trials (`k = 6`) than Formoterol versus Tiotropium (`k = 1`). Its direct and indirect ORs are both close to 1, but lie on opposite sides of 1; the split test (p = 0.372) does not detect a clear difference and cannot prove consistency. The Formoterol–Tiotropium point estimates both favor Tiotropium, but differ more in magnitude and come from only one direct trial (p = 0.068). The first comparison has a larger evidence base, but neither comparison provides strong evidence of a treatment benefit over its active comparator.
-
-**Which checks would you complete before presenting these results as a clinical evidence synthesis?**
-
-**Reply.** Check the review protocol, eligibility, outcome definitions, risk of bias, transitivity across effect modifiers, model assumptions, sparse data handling, sensitivity analyses, and whether the evidence applies to the target population.
-
+**Reply.** Fluticasone+salmeterol versus salmeterol is better supported in this dataset because six direct studies contribute and the direct and indirect estimates are relatively close. That is a comparison of evidence support, not a guarantee of high certainty: the intervals include no difference, the test for disagreement may have limited power, and the available data do not allow a full assessment of transitivity or study quality.
 :::

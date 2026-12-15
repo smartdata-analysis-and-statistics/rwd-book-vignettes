@@ -42,7 +42,7 @@ Some event patterns, such as events in every participant in both arms, make a co
 
 Evidence strength is not a single number. Consider how many direct studies contribute, how much of the network evidence is direct, how wide the confidence intervals are, and whether the direct and indirect estimates are similar in direction and size. A non-significant node-splitting test does not prove agreement. These statistical checks also do not replace a clinical assessment of transitivity.
 
-## Compare evidence for two active-treatment contrasts
+## Comparing strength of evidence
 
 **Task 1:** Run `netsplit()` and inspect its table. For one comparison, report the direct and indirect ORs, their ratio, and the p-value for their difference. Then use the code to list treatment pairs with no direct trial and explain why `netsplit()` cannot test them.
 

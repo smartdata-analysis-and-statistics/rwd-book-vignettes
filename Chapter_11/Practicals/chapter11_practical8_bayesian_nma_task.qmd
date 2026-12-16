@@ -11,7 +11,8 @@ execute:
   echo: true
   warning: false
   message: false
----<style>
+---
+<style>
   /* Keep Practical 8's in-page navigation in normal flow in Thinkific. */
   body.sdas-embedded.sdas-practical #quarto-content {
     display: grid !important;

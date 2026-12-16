@@ -275,3 +275,83 @@
     window.addEventListener('resize', placeLogo);
   })();
 </script>
+
+
+<style>
+  /* In Thinkific's embedded lesson pane, keep the practical TOC in normal
+     flow: beside the lesson when wide and above it when compact. */
+  body.sdas-embedded-practical #quarto-content {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 235px;
+    grid-template-rows: auto;
+    column-gap: 2rem;
+    width: 100%;
+    max-width: none;
+    padding: 0 1.5rem 3rem;
+  }
+
+  body.sdas-embedded-practical #quarto-content > #quarto-document-content {
+    grid-column: 1;
+    grid-row: 1;
+    width: 100%;
+    max-width: none;
+    padding-top: 1.5rem;
+  }
+
+  body.sdas-embedded-practical #quarto-content > #quarto-margin-sidebar {
+    display: block !important;
+    grid-column: 2;
+    grid-row: 1;
+    position: static !important;
+    width: 100%;
+    max-height: none !important;
+    overflow: visible !important;
+    padding-top: 0;
+  }
+
+  body.sdas-embedded-practical #quarto-margin-sidebar nav#TOC,
+  body.sdas-embedded-practical #quarto-margin-sidebar nav#TOC ul {
+    display: block !important;
+    position: static !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: 100%;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  @media (max-width: 1100px) {
+    body.sdas-embedded-practical #quarto-content {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 0;
+    }
+
+    body.sdas-embedded-practical #quarto-content > #quarto-margin-sidebar {
+      grid-column: 1;
+      grid-row: 1;
+      margin: 0 0 1.5rem;
+      padding: 0 0 1rem;
+      border: 0;
+      border-bottom: 1px solid var(--sdas-border);
+    }
+
+    body.sdas-embedded-practical #quarto-content > #quarto-document-content {
+      grid-column: 1;
+      grid-row: 2;
+      padding-top: 0;
+    }
+  }
+</style>
+
+<script>
+  (() => {
+    const path = window.location.pathname;
+    const isPractical = /\/Practicals\/[^/]+\.html$/i.test(path) ||
+      /\/chapter\d+_practical[^/]*\.html$/i.test(path);
+    document.body.classList.toggle(
+      'sdas-embedded-practical',
+      window.self !== window.top && isPractical
+    );
+  })();
+</script>
